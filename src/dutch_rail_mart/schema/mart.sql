@@ -11,12 +11,16 @@ CREATE SCHEMA IF NOT EXISTS "mart";
 -- Slowly-changing: TYPE_1
 CREATE TABLE "mart"."dim_cause" (
     "cause_key" INTEGER PRIMARY KEY,
-    "cause_name_nl" VARCHAR(120) NOT NULL,
+    "cause_name_nl" VARCHAR(45) NOT NULL,
     "cause_name" VARCHAR(120) NOT NULL,
-    "cause_group" VARCHAR(60) NOT NULL
+    "cause_group" VARCHAR(16) NOT NULL
 );
 -- Not enforced here. The loader is trusted to hold:
 --   UNIQUE ("cause_name_nl")
+-- cause_name_nl holds a code of CauseCode; this level leaves it to the loader,
+-- so the assertions check it.
+-- cause_group holds a code of CauseGroupCode; this level leaves it to the
+-- loader, so the assertions check it.
 
 -- The calendar, one row per day of the years in the mart.
 -- Slowly-changing: TYPE_0

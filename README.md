@@ -55,6 +55,20 @@ signal failure lasts longer than a broken train, and which stations suffer most.
 
 The database explains itself too: every table and column has a comment.
 
+## What the words mean
+
+Each table, and nearly every column, says which term of the
+[Dutch Rail Vocabulary](https://mluttikh.github.io/dutch-rail-vocabulary/) it stands for. The lists of causes, station types
+and vehicles come from there too, so the build stops at a cause that the vocabulary doesn't know. To count
+causes, use the vocabulary to see what belongs together: *defecte trein* and *defecte treinen* are one cause there.
+
+When there is a new release of the vocabulary:
+
+```bash
+varda bind pull rail                  # pin it, and say what changed
+varda generate --out build
+```
+
 ## Work on it
 
 ```bash

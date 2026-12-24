@@ -3,10 +3,14 @@ description: >-
   A railway station, with a new row each time its name, type or country changes. The
   source publishes a list every year or two, so a change is dated to the list it is in.
 scd_type: 2
+means: rail:station
 natural_key: station_code
 attributes:
-  station_code: {type: text(8), description: "The code the railways use, as in UT for Utrecht Centraal."}
-  station_name: name
+  station_code:
+    type: text(8)
+    description: "The code the railways use, as in UT for Utrecht Centraal."
+    means: rail:station-code
+  station_name: {type: name, means: rdfs:label}
   station_type:
     type: StationTypeCode
     required: false
@@ -15,8 +19,9 @@ attributes:
     type: text(3)
     required: false
     description: "The country as on a car's number plate, as in NL, D or B."
-  latitude: {type: "decimal(9,6)", required: false, minimum: -90, maximum: 90}
-  longitude: {type: "decimal(9,6)", required: false, minimum: -180, maximum: 180}
+    means: {nothing: external}
+  latitude: {type: "decimal(9,6)", required: false, minimum: -90, maximum: 90, means: geo:lat}
+  longitude: {type: "decimal(9,6)", required: false, minimum: -180, maximum: 180, means: geo:long}
   valid_from:
     description: >-
       Start of this version's period, inclusive. The first version starts in 1900, because

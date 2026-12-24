@@ -1,6 +1,7 @@
 dimension: Date
 description: The calendar, one row per day of the years in the mart.
 scd_type: 0
+means: {nothing: out_of_scope}
 natural_key: calendar_date
 attributes:
   calendar_date: {type: date, description: The day this row describes.}

@@ -186,6 +186,19 @@ def test_a_refused_download_names_every_missing_file(files: Path, monkeypatch) -
     assert not list(files.rglob("*.part"))
 
 
+@pytest.mark.parametrize("cause", ["bijen in het seinhuis", "bijen " * 20])
+def test_a_cause_that_the_vocabulary_lacks_is_named(
+    files: Path, tmp_path: Path, cause: str
+) -> None:
+    path = files / "disruptions/disruptions-2025.csv"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("seinstoring", cause), encoding="utf-8"
+    )
+    with pytest.raises(rail.BuildError, match="holds a code of CauseCode") as error:
+        rail.build(MONTH, tmp_path / "rail.duckdb", files)
+    assert cause.strip() in str(error.value)
+
+
 def test_a_cause_in_two_groups_is_refused(files: Path) -> None:
     read = source.read(MONTH, files)
     first = read.disruptions.head(1).with_columns(cause_group=pl.lit("weather"))

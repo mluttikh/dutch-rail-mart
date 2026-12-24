@@ -1,14 +1,15 @@
 dimension: Cause
 description: Why trains were disrupted.
 scd_type: 1
+means: rail:cause
 natural_key: cause_name_nl
 attributes:
   cause_name_nl:
-    type: text(120)
+    type: CauseCode
     description: >-
       The cause in Dutch. This is the key, because two of the English names each stand for
       more than one Dutch cause.
-  cause_name: {type: text(120), required: true, description: The cause in English.}
-  cause_group: {type: name, required: true, description: "The group of causes, as in infrastructure."}
+  cause_name: {type: text(120), required: true, description: The cause in English., means: rdfs:label}
+  cause_group: {type: CauseGroupCode, required: true, description: "The group of causes, as in infrastructure."}
 hierarchies:
   causes: {path: cause_group > cause_name_nl, strict: true}

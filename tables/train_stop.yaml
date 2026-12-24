@@ -3,35 +3,49 @@ description: A stop in a train's timetable, with what became of it.
 fact_type: transaction
 grain: one row per station where a train service was planned to stop
 grain_columns: [stop_number]
+means: rail:stop
 dimensions:
   service_date:
     to: Date
     description: The day in the timetable. A train that runs past midnight keeps its first day.
+    means: rail:service-date
   station: Station
   operator: Operator
   train_type: TrainType
 degenerate_dimensions:
-  stop_number: {type: integer, description: The source's number for the stop.}
+  stop_number: {type: integer, description: The source's number for the stop., means: dcterms:identifier}
   service_number:
     type: integer
     required: true
     description: The source's number for one train on one day. It holds a train's stops together.
+    means: {close: rail:train-service}
   train_number:
     type: text(10)
     required: true
     description: The number passengers see. It can change along the way.
+    means: rail:train-number
   planned_arrival:
     type: timestamp
     required: false
     description: In Dutch local time. Empty where the train starts.
+    means: {close: rail:arrival}
   planned_departure:
     type: timestamp
     required: false
     description: In Dutch local time. Empty where the train ends.
-  arrival_cancelled: {type: boolean, required: false, description: Empty where the train starts.}
-  departure_cancelled: {type: boolean, required: false, description: Empty where the train ends.}
-  planned_platform: {type: text(8), required: false}
-  actual_platform: {type: text(8), required: false}
+    means: {close: rail:departure}
+  arrival_cancelled:
+    type: boolean
+    required: false
+    description: Empty where the train starts.
+    means: {close: rail:cancellation}
+  departure_cancelled:
+    type: boolean
+    required: false
+    description: Empty where the train ends.
+    means: {close: rail:cancellation}
+  planned_platform: {type: text(8), required: false, means: {close: rail:platform}}
+  actual_platform: {type: text(8), required: false, means: rail:platform}
 measures:
   arrival_delay:
     type: delay
@@ -40,6 +54,7 @@ measures:
     description: >-
       Minutes after the planned arrival, 0 for a train that is early. Empty where the train
       starts and where the arrival was cancelled.
+    means: rail:arrival-delay
   departure_delay:
     type: delay
     additivity: additive
@@ -47,3 +62,4 @@ measures:
     description: >-
       Minutes after the planned departure. Empty where the train ends and where the departure
       was cancelled.
+    means: rail:departure-delay

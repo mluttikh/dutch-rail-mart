@@ -19,21 +19,116 @@ import sqlalchemy as sa
 metadata = sa.MetaData(schema="mart")
 
 
+class CauseCode(enum.StrEnum):
+    V_aangepaste_dienstregeling = "aangepaste dienstregeling"
+    aanrijding = "aanrijding"
+    V_acties_in_het_buitenland = "acties in het buitenland"
+    V_beperkingen_in_de_materieelinzet = "beperkingen in de materieelinzet"
+    bermbrand = "bermbrand"
+    V_beschadigd_spoorviaduct = "beschadigd spoorviaduct"
+    V_beschadigde_bovenleiding = "beschadigde bovenleiding"
+    V_beschadigde_overweg = "beschadigde overweg"
+    V_beschadigde_spoorbrug = "beschadigde spoorbrug"
+    blikseminslag = "blikseminslag"
+    V_boom_op_het_spoor = "boom op het spoor"
+    brandmelding = "brandmelding"
+    V_de_sneeuw = "de sneeuw"
+    V_de_verwachte_weersomstandigheden = "de verwachte weersomstandigheden"
+    V_de_weersomstandigheden = "de weersomstandigheden"
+    V_defect_spoor = "defect spoor"
+    V_defect_wissel = "defect wissel"
+    V_defecte_bovenleiding = "defecte bovenleiding"
+    V_defecte_spoorbrug = "defecte spoorbrug"
+    V_defecte_trein = "defecte trein"
+    V_defecte_treinen = "defecte treinen"
+    dienstregelingswijziging = "dienstregelingswijziging"
+    V_dier_op_het_spoor = "dier op het spoor"
+    V_eerdere_verstoring = "eerdere verstoring"
+    evenement = "evenement"
+    V_gestrande_trein = "gestrande trein"
+    V_gladde_sporen = "gladde sporen"
+    V_grote_drukte = "grote drukte"
+    V_grote_sein__en_wisselstoring = "grote sein- en wisselstoring"
+    V_harde_wind_op_de_hogesnelheidslijn = "harde wind op de hogesnelheidslijn"
+    herstelwerkzaamheden = "herstelwerkzaamheden"
+    V_hinder_op_het_spoor = "hinder op het spoor"
+    V_ijzelvorming_aan_de_bovenleiding = "ijzelvorming aan de bovenleiding"
+    V_inzet_van_de_brandweer = "inzet van de brandweer"
+    V_inzet_van_de_politie = "inzet van de politie"
+    V_inzet_van_hulpdiensten = "inzet van hulpdiensten"
+    V_inzet_veiligheidsmedewerkers = "inzet veiligheidsmedewerkers"
+    koperdiefstal = "koperdiefstal"
+    V_logistieke_beperkingen = "logistieke beperkingen"
+    V_meerdere_verstoringen = "meerdere verstoringen"
+    V_mensen_langs_het_spoor = "mensen langs het spoor"
+    V_mensen_op_het_spoor = "mensen op het spoor"
+    V_nog_onbekende_oorzaak = "nog onbekende oorzaak"
+    V_noodzakelijke_aanpassing_in_de_dienstregeling = (
+        "noodzakelijke aanpassing in de dienstregeling"
+    )
+    V_om_veiligheidsredenen = "om veiligheidsredenen"
+    overwegstoring = "overwegstoring"
+    V_persoon_langs_het_spoor = "persoon langs het spoor"
+    V_persoon_op_het_spoor = "persoon op het spoor"
+    politieonderzoek = "politieonderzoek"
+    V_problemen_met_de_personeelsinzet = "problemen met de personeelsinzet"
+    V_problemen_op_het_spoor_in_het_buitenland = (
+        "problemen op het spoor in het buitenland"
+    )
+    V_rijp_aan_de_bovenleiding = "rijp aan de bovenleiding"
+    V_rommel_op_het_spoor = "rommel op het spoor"
+    V_rook_in_een_trein = "rook in een trein"
+    V_sein__en_wisselstoring = "sein- en wisselstoring"
+    V_sein_en_overwegstoring = "sein-en overwegstoring"
+    seinstoring = "seinstoring"
+    V_spoedreparatie_aan_het_spoor = "spoedreparatie aan het spoor"
+    staking = "staking"
+    V_staking_bij_NS = "staking bij NS"
+    V_staking_bij_ProRail = "staking bij ProRail"
+    V_storing_in_een_tunnel = "storing in een tunnel"
+    stroomstoring = "stroomstoring"
+    systeemstoring = "systeemstoring"
+    V_te_grote_vertraging = "te grote vertraging"
+    V_technisch_onderzoek = "technisch onderzoek"
+    V_tekort_aan_verkeersleiders = "tekort aan verkeersleiders"
+    V_uitloop_van_werkzaamheden = "uitloop van werkzaamheden"
+    vandalisme = "vandalisme"
+    V_verstoring_elders = "verstoring elders"
+    V_voertuig_op_het_spoor = "voertuig op het spoor"
+    V_voorwerp_in_de_bovenleiding = "voorwerp in de bovenleiding"
+    wateroverlast = "wateroverlast"
+    werkzaamheden = "werkzaamheden"
+    V_werkzaamheden_elders = "werkzaamheden elders"
+    wisselstoring = "wisselstoring"
+
+
+class CauseGroupCode(enum.StrEnum):
+    accidents = "accidents"
+    V_engineering_work = "engineering work"
+    external = "external"
+    infrastructure = "infrastructure"
+    logistical = "logistical"
+    V_rolling_stock = "rolling stock"
+    staff = "staff"
+    unknown = "unknown"
+    weather = "weather"
+
+
 class StationTypeCode(enum.StrEnum):
-    megastation = "megastation"
-    knooppuntIntercitystation = "knooppuntIntercitystation"
-    intercitystation = "intercitystation"
-    knooppuntSneltreinstation = "knooppuntSneltreinstation"
-    sneltreinstation = "sneltreinstation"
-    knooppuntStoptreinstation = "knooppuntStoptreinstation"
-    stoptreinstation = "stoptreinstation"
     facultatiefStation = "facultatiefStation"
+    intercitystation = "intercitystation"
+    knooppuntIntercitystation = "knooppuntIntercitystation"
+    knooppuntSneltreinstation = "knooppuntSneltreinstation"
+    knooppuntStoptreinstation = "knooppuntStoptreinstation"
+    megastation = "megastation"
+    sneltreinstation = "sneltreinstation"
+    stoptreinstation = "stoptreinstation"
 
 
 class VehicleCode(enum.StrEnum):
-    TRAIN = "TRAIN"
     BUS = "BUS"
     TAXI = "TAXI"
+    TRAIN = "TRAIN"
 
 
 dim_cause = sa.Table(
@@ -50,7 +145,7 @@ dim_cause = sa.Table(
     ),
     sa.Column(
         "cause_name_nl",
-        sa.String(120),
+        sa.String(45),
         nullable=False,
         comment=(
             "The cause in Dutch. This is the key, because two of the English "
@@ -58,6 +153,7 @@ dim_cause = sa.Table(
         ),
         info={
             "role": "NATURAL_KEY",
+            "codes": "CauseCode",
         },
     ),
     sa.Column(
@@ -71,17 +167,19 @@ dim_cause = sa.Table(
     ),
     sa.Column(
         "cause_group",
-        sa.String(60),
+        sa.String(16),
         nullable=False,
         comment="The group of causes, as in infrastructure.",
         info={
             "role": "ATTRIBUTE",
+            "codes": "CauseGroupCode",
         },
     ),
     comment="Why trains were disrupted.",
     info={
         "role": "DIMENSION",
         "unique_keys": [["cause_name_nl"]],
+        "codes_unenforced": ["cause_name_nl", "cause_group"],
         "scd": "TYPE_1",
         "hierarchies": [
             {

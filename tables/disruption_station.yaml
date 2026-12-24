@@ -3,8 +3,9 @@ description: A station that a disruption affected.
 fact_type: factless
 grain: one row per station per disruption
 grain_columns: [disruption_number, station]
+means: rail:affected-station
 dimensions:
   start_date: {to: Date, description: The day the disruption began.}
   station: Station
 degenerate_dimensions:
-  disruption_number: {type: integer, description: The same number as in Disruption.}
+  disruption_number: {type: integer, description: The same number as in Disruption., means: {close: rail:disruption}}

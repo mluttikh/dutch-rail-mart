@@ -149,7 +149,8 @@ def _fitted(table: sa.Table, frame: pl.DataFrame) -> pl.DataFrame:
 
     A column that nobody expects is a mistake in the transformation. So is a missing one,
     unless the model allows it to be empty: then this says which, for it is as likely a typo.
-    DuckDB accepts a text of any length, so the length is looked at here.
+    DuckDB accepts a text of any length, so the length is looked at here. Not that of a code: the
+    checks say that it isn't in its list, which tells more than that it is too long.
     """
     roles = {c.name.removesuffix("_key") for c in _references(table)}
     extra = set(frame.columns) - set(table.columns.keys()) - roles
@@ -159,7 +160,7 @@ def _fitted(table: sa.Table, frame: pl.DataFrame) -> pl.DataFrame:
         raise LoadError(msg)
     for column in table.columns:
         length = getattr(column.type, "length", None)
-        if length:
+        if length and "codes" not in column.info:
             long = frame.filter(pl.col(column.name).str.len_chars() > length)[column.name]
             if long.len():
                 msg = f"{table.name}.{column.name}: {long[0]!r} is longer than {length}"

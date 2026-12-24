@@ -14,9 +14,15 @@ types:
     # The source writes 0 for a train that is early.
     minimum: 0
 
+# The vocabulary that `means:` picks its terms from. `varda bind pull rail 0.2.0` pins another release.
+vocabulary:
+  releases: {rail: "github:mluttikh/dutch-rail-vocabulary"}
+  standard: [geo, rdfs, dcterms]
+  pinned: {rail: meaning/rail-0.1.0.digest.json}
+
 requirements:
-  table: {description: required}
-  measures: {unit: required, description: required}
+  table: {description: required, means: required}
+  measures: {unit: required, description: required, means: required}
 
 options:
   dialect: duckdb

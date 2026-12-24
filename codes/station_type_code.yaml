@@ -1,11 +1,22 @@
 codes: StationTypeCode
-description: What kind of trains stop at a station, and whether people change trains there.
+description: >-
+  The class of a station, by the kinds of train that stop there and whether
+  passengers are meant to change trains.
+means: rail:station-type
 values:
-  megastation: {title: Mega station}
-  knooppuntIntercitystation: {title: Intercity junction}
-  intercitystation: {title: Intercity station}
-  knooppuntSneltreinstation: {title: Fast train junction}
-  sneltreinstation: {title: Fast train station}
-  knooppuntStoptreinstation: {title: Local train junction}
-  stoptreinstation: {title: Local train station}
-  facultatiefStation: {title: Not regularly served}
+  facultatiefStation: {title: Event station, means: rail:event-station}
+  intercitystation: {title: Intercity station, means: rail:intercity-station}
+  knooppuntIntercitystation:
+    title: Intercity junction
+    means: rail:intercity-junction
+  knooppuntSneltreinstation:
+    title: Fast train junction
+    means: rail:fast-train-junction
+  knooppuntStoptreinstation:
+    title: Local train junction
+    means: rail:local-train-junction
+  megastation: {title: Mega station, means: rail:mega-station}
+  sneltreinstation: {title: Fast train station, means: rail:fast-train-station}
+  stoptreinstation:
+    title: Local train station
+    means: rail:local-train-station

@@ -3,19 +3,39 @@ description: A disruption that passengers were told about.
 fact_type: transaction
 grain: one row per disruption
 grain_columns: [disruption_number]
+means: rail:disruption
 dimensions:
-  start_date: {to: Date, description: The day the disruption began.}
-  cause: {to: Cause, description: The last cause that passengers were told.}
+  start_date:
+    to: Date
+    description: The day the disruption began.
+    means: {wanted: The moment from which passengers are told about a disruption}
+  cause:
+    to: Cause
+    description: The last cause that passengers were told.
+    means: rail:communicated-cause
   statistical_cause:
     to: Cause
     description: >-
       The cause to count by. It differs from what passengers were told where that became
       something general, such as an earlier disruption.
+    means: rail:statistical-cause
 degenerate_dimensions:
-  disruption_number: {type: integer, description: "The source's number, also in the address of its page."}
-  affected_lines: {type: text(1000), required: false, description: The lines as the railways wrote them.}
-  started_at: {type: timestamp, required: true, description: In Dutch local time.}
-  ended_at: {type: timestamp, required: false, description: In Dutch local time.}
+  disruption_number: {type: integer, description: "The source's number, also in the address of its page.", means: dcterms:identifier}
+  affected_lines:
+    type: text(1000)
+    required: false
+    description: The lines as the railways wrote them.
+    means: {wanted: A route between two or more stations that trains run along under one name}
+  started_at:
+    type: timestamp
+    required: true
+    description: In Dutch local time.
+    means: {wanted: The moment from which passengers are told about a disruption}
+  ended_at:
+    type: timestamp
+    required: false
+    description: In Dutch local time.
+    means: {wanted: The moment at which a disruption is over}
 measures:
   duration:
     type: integer
@@ -24,3 +44,4 @@ measures:
     additivity: additive
     required: false
     description: How many minutes it lasted. Disruptions overlap, so a sum isn't a length of time.
+    means: rail:disruption-duration

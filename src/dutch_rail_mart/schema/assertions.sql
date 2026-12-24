@@ -29,6 +29,105 @@ WHERE "cause_name_nl" IS NOT NULL
 GROUP BY "cause_name_nl"
 HAVING count(*) > 1;
 
+-- dim_cause: cause_name_nl holds a code of CauseCode
+SELECT "cause_name_nl", count(*) AS "row_count"
+FROM "mart"."dim_cause"
+WHERE "cause_name_nl" IS NOT NULL
+  AND "cause_name_nl" NOT IN (
+      'aangepaste dienstregeling',
+      'aanrijding',
+      'acties in het buitenland',
+      'beperkingen in de materieelinzet',
+      'bermbrand',
+      'beschadigd spoorviaduct',
+      'beschadigde bovenleiding',
+      'beschadigde overweg',
+      'beschadigde spoorbrug',
+      'blikseminslag',
+      'boom op het spoor',
+      'brandmelding',
+      'de sneeuw',
+      'de verwachte weersomstandigheden',
+      'de weersomstandigheden',
+      'defect spoor',
+      'defect wissel',
+      'defecte bovenleiding',
+      'defecte spoorbrug',
+      'defecte trein',
+      'defecte treinen',
+      'dienstregelingswijziging',
+      'dier op het spoor',
+      'eerdere verstoring',
+      'evenement',
+      'gestrande trein',
+      'gladde sporen',
+      'grote drukte',
+      'grote sein- en wisselstoring',
+      'harde wind op de hogesnelheidslijn',
+      'herstelwerkzaamheden',
+      'hinder op het spoor',
+      'ijzelvorming aan de bovenleiding',
+      'inzet van de brandweer',
+      'inzet van de politie',
+      'inzet van hulpdiensten',
+      'inzet veiligheidsmedewerkers',
+      'koperdiefstal',
+      'logistieke beperkingen',
+      'meerdere verstoringen',
+      'mensen langs het spoor',
+      'mensen op het spoor',
+      'nog onbekende oorzaak',
+      'noodzakelijke aanpassing in de dienstregeling',
+      'om veiligheidsredenen',
+      'overwegstoring',
+      'persoon langs het spoor',
+      'persoon op het spoor',
+      'politieonderzoek',
+      'problemen met de personeelsinzet',
+      'problemen op het spoor in het buitenland',
+      'rijp aan de bovenleiding',
+      'rommel op het spoor',
+      'rook in een trein',
+      'sein- en wisselstoring',
+      'sein-en overwegstoring',
+      'seinstoring',
+      'spoedreparatie aan het spoor',
+      'staking',
+      'staking bij NS',
+      'staking bij ProRail',
+      'storing in een tunnel',
+      'stroomstoring',
+      'systeemstoring',
+      'te grote vertraging',
+      'technisch onderzoek',
+      'tekort aan verkeersleiders',
+      'uitloop van werkzaamheden',
+      'vandalisme',
+      'verstoring elders',
+      'voertuig op het spoor',
+      'voorwerp in de bovenleiding',
+      'wateroverlast',
+      'werkzaamheden',
+      'werkzaamheden elders',
+      'wisselstoring')
+GROUP BY "cause_name_nl";
+
+-- dim_cause: cause_group holds a code of CauseGroupCode
+SELECT "cause_group", count(*) AS "row_count"
+FROM "mart"."dim_cause"
+WHERE "cause_group" IS NOT NULL
+  AND "cause_group" NOT IN (
+      'accidents',
+      'engineering work',
+      'external',
+      'infrastructure',
+      'logistical',
+      'rolling stock',
+      'staff',
+      'unknown',
+      'weather')
+GROUP BY "cause_group";
+
 -- dim_date: PRIMARY KEY ("date_key")
 SELECT "date_key", count(*) AS "row_count"
 FROM "mart"."dim_date"
@@ -95,14 +194,14 @@ SELECT "station_type", count(*) AS "row_count"
 FROM "mart"."dim_station"
 WHERE "station_type" IS NOT NULL
   AND "station_type" NOT IN (
-      'megastation',
-      'knooppuntIntercitystation',
+      'facultatiefStation',
       'intercitystation',
+      'knooppuntIntercitystation',
       'knooppuntSneltreinstation',
-      'sneltreinstation',
       'knooppuntStoptreinstation',
-      'stoptreinstation',
-      'facultatiefStation')
+      'megastation',
+      'sneltreinstation',
+      'stoptreinstation')
 GROUP BY "station_type";
 
 -- dim_station: latitude lies between -90 and 90
@@ -144,9 +243,9 @@ SELECT "vehicle", count(*) AS "row_count"
 FROM "mart"."dim_train_type"
 WHERE "vehicle" IS NOT NULL
   AND "vehicle" NOT IN (
-      'TRAIN',
       'BUS',
-      'TAXI')
+      'TAXI',
+      'TRAIN')
 GROUP BY "vehicle";
 
 -- fct_disruption: UNIQUE ("disruption_number")

@@ -1,7 +1,8 @@
 dimension: TrainType
 description: The kind of train, including the buses that run in place of one.
 scd_type: 1
+means: rail:train-type
 natural_key: train_type_name
 attributes:
-  train_type_name: {type: name, description: "As the source writes it, as in Sprinter."}
+  train_type_name: {type: name, description: "As the source writes it, as in Sprinter.", means: rdfs:label}
   vehicle: {type: VehicleCode, required: true}

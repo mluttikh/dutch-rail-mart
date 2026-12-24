@@ -1,0 +1,170 @@
+codes: CauseCode
+description: What brought about a disruption.
+means: rail:cause
+values:
+  aangepaste dienstregeling:
+    title: Amended timetable for bad weather
+    means: rail:amended-timetable-for-weather
+  aanrijding: {title: Collision, means: rail:collision}
+  acties in het buitenland: {title: Strike abroad, means: rail:strike-abroad}
+  beperkingen in de materieelinzet:
+    title: Rolling stock shortage
+    means: rail:rolling-stock-shortage
+  bermbrand: {title: Lineside fire, means: rail:lineside-fire}
+  beschadigd spoorviaduct:
+    title: Railway viaduct damaged by an accident
+    means: rail:railway-viaduct-damaged-by-accident
+  beschadigde bovenleiding:
+    title: Damaged overhead wires
+    means: rail:damaged-overhead-wires
+  beschadigde overweg:
+    title: Level crossing damaged by an accident
+    means: rail:level-crossing-damaged-by-accident
+  beschadigde spoorbrug:
+    title: Railway bridge damaged by an accident
+    means: rail:railway-bridge-damaged-by-accident
+  blikseminslag: {title: Lightning strike, means: rail:lightning-strike}
+  boom op het spoor: {title: Tree on the track, means: rail:tree-on-the-track}
+  brandmelding: {title: Fire alarm, means: rail:fire-alarm}
+  de sneeuw: {title: Snow, means: rail:snow}
+  de verwachte weersomstandigheden:
+    title: Expected weather conditions
+    means: rail:expected-weather-conditions
+  de weersomstandigheden:
+    title: Weather conditions
+    means: rail:weather-conditions
+  defect spoor: {title: Defective track, means: rail:defective-track}
+  defect wissel: {title: Defective points, means: rail:defective-points}
+  defecte bovenleiding:
+    title: Damaged overhead wires
+    means: rail:damaged-overhead-wires
+  defecte spoorbrug:
+    title: Defective railway bridge
+    means: rail:defective-railway-bridge
+  defecte trein: {title: Broken down train, means: rail:broken-down-train}
+  defecte treinen: {title: Broken down train, means: rail:broken-down-train}
+  dienstregelingswijziging:
+    title: Timetable change
+    means: rail:timetable-change
+  dier op het spoor:
+    title: Animal on the track
+    means: rail:animal-on-the-track
+  eerdere verstoring:
+    title: Earlier disruption
+    means: rail:earlier-disruption
+  evenement: {title: Event, means: rail:event}
+  gestrande trein: {title: Stranded train, means: rail:stranded-train}
+  gladde sporen: {title: Slippery rails, means: rail:slippery-rails}
+  grote drukte: {title: Large crowds, means: rail:large-crowds}
+  grote sein- en wisselstoring:
+    title: Large signal and points failure
+    means: rail:large-signal-and-points-failure
+  harde wind op de hogesnelheidslijn:
+    title: Strong winds on the high-speed line
+    means: rail:strong-winds-on-the-high-speed-line
+  herstelwerkzaamheden: {title: Repair works, means: rail:repair-works}
+  hinder op het spoor:
+    title: Obstruction on the track
+    means: rail:obstruction-on-the-track
+  ijzelvorming aan de bovenleiding:
+    title: Ice on the overhead wires
+    means: rail:ice-on-the-overhead-wires
+  inzet van de brandweer:
+    title: Fire brigade at work
+    means: rail:fire-brigade-at-work
+  inzet van de politie: {title: Police action, means: rail:police-action}
+  inzet van hulpdiensten:
+    title: Emergency services at work
+    means: rail:emergency-services-at-work
+  inzet veiligheidsmedewerkers:
+    title: Deployment of security staff
+    means: rail:deployment-of-security-staff
+  koperdiefstal: {title: Copper theft, means: rail:copper-theft}
+  logistieke beperkingen:
+    title: Logistical limitations
+    means: rail:logistical-limitations
+  meerdere verstoringen:
+    title: Multiple disruptions
+    means: rail:multiple-disruptions
+  mensen langs het spoor:
+    title: People along the track
+    means: rail:people-along-the-track
+  mensen op het spoor:
+    title: People on the track
+    means: rail:people-on-the-track
+  nog onbekende oorzaak:
+    title: Cause not yet known
+    means: rail:cause-not-yet-known
+  noodzakelijke aanpassing in de dienstregeling:
+    title: Necessary timetable change
+    means: rail:necessary-timetable-change
+  om veiligheidsredenen: {title: Security reasons, means: rail:security-reasons}
+  overwegstoring:
+    title: Level crossing failure
+    means: rail:level-crossing-failure
+  persoon langs het spoor:
+    title: People along the track
+    means: rail:people-along-the-track
+  persoon op het spoor:
+    title: People on the track
+    means: rail:people-on-the-track
+  politieonderzoek:
+    title: Police investigation
+    means: rail:police-investigation
+  problemen met de personeelsinzet:
+    title: Staffing problems
+    means: rail:staffing-problems
+  problemen op het spoor in het buitenland:
+    title: Railway problems abroad
+    means: rail:railway-problems-abroad
+  rijp aan de bovenleiding:
+    title: Frost on the overhead wires
+    means: rail:frost-on-the-overhead-wires
+  rommel op het spoor:
+    title: Rubbish on the track
+    means: rail:rubbish-on-the-track
+  rook in een trein: {title: Smoke in a train, means: rail:smoke-in-a-train}
+  sein- en wisselstoring:
+    title: Signal and points failure
+    means: rail:signal-and-points-failure
+  sein-en overwegstoring:
+    title: Signal and level crossing failure
+    means: rail:signal-and-level-crossing-failure
+  seinstoring: {title: Signal failure, means: rail:signal-failure}
+  spoedreparatie aan het spoor:
+    title: Emergency repairs
+    means: rail:emergency-repairs
+  staking: {title: Strike, means: rail:strike}
+  staking bij NS: {title: Strike at NS, means: rail:strike-at-ns}
+  staking bij ProRail: {title: Strike at ProRail, means: rail:strike-at-prorail}
+  storing in een tunnel:
+    title: Problem in a tunnel
+    means: rail:problem-in-a-tunnel
+  stroomstoring: {title: Power failure, means: rail:power-failure}
+  systeemstoring: {title: System failure, means: rail:system-failure}
+  te grote vertraging: {title: Excessive delay, means: rail:excessive-delay}
+  technisch onderzoek:
+    title: Technical investigation
+    means: rail:technical-investigation
+  tekort aan verkeersleiders:
+    title: Shortage of train traffic controllers
+    means: rail:shortage-of-train-traffic-controllers
+  uitloop van werkzaamheden:
+    title: Overrunning engineering works
+    means: rail:overrunning-engineering-works
+  vandalisme: {title: Vandalism, means: rail:vandalism}
+  verstoring elders:
+    title: Disruption elsewhere
+    means: rail:disruption-elsewhere
+  voertuig op het spoor:
+    title: Road vehicle on the track
+    means: rail:vehicle-on-the-track
+  voorwerp in de bovenleiding:
+    title: Object in the overhead wires
+    means: rail:object-in-the-overhead-wires
+  wateroverlast: {title: Flooding, means: rail:flooding}
+  werkzaamheden: {title: Engineering works, means: rail:engineering-works}
+  werkzaamheden elders:
+    title: Engineering works elsewhere
+    means: rail:engineering-works-elsewhere
+  wisselstoring: {title: Points failure, means: rail:points-failure}
