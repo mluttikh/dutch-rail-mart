@@ -1,0 +1,80 @@
+# Dutch rail mart
+
+Every stop of every passenger train in the Netherlands, and the disruptions that passengers were
+told about, as a [DuckDB](https://duckdb.org) star schema that you ask questions with
+[Ibis](https://ibis-project.org).
+
+**[See the tables on the website](https://mluttikh.github.io/dutch-rail-mart/)**
+
+It is also a test. The tables are described with [varda](https://mluttikh.github.io/varda/), and
+we build this to find out how well that works for a real case. What we found is in
+[FINDINGS.md](FINDINGS.md).
+
+**Status:** early. One or more months from 2023 on, built on your own computer.
+
+## Use it
+
+```python
+import dutch_rail_mart as rail
+
+con = rail.connect()  # an Ibis connection, read-only
+stops = con.table("fct_train_stop", database="mart")
+stops.arrival_delay.mean().execute()
+```
+
+The first `connect()` builds the database for October 2025. For other months, build it yourself:
+
+```bash
+dutch-rail-mart 2025-09 2025-10
+```
+
+That needs the source's files, about 40 MB for a month. The site refuses downloads by Python at the
+moment, so the command lists the files to download in a browser, and the folder for each.
+
+[`examples/questions.py`](examples/questions.py) asks where trains are late, on which days, whether a
+signal failure lasts longer than a broken train, and which stations suffer most.
+
+## What to know before you count
+
+- **A delay of 0 can be a train that was early.** The source doesn't tell the two apart.
+- **A cancelled stop has no delay here.** The source writes 0, which would count as on time.
+- **Buses that replace a train are in it too.** Filter on `vehicle` in `dim_train_type`.
+- **Times are Dutch local time,** so the night the clock goes back has one hour twice.
+- **A station's changes are dated to a list,** and there are only five, from 2017 to 2023.
+- **These aren't the official figures.** You choose what "late" means.
+
+## The tables
+
+| Table | One row for each |
+|---|---|
+| `fct_train_stop` | station where a train was planned to stop |
+| `fct_disruption` | disruption |
+| `fct_disruption_station` | station that a disruption touched |
+| `dim_date` · `dim_operator` · `dim_train_type` · `dim_cause` | day, operator, kind of train, cause |
+| `dim_station` | version of a station: a new name gives a new row |
+
+The database explains itself too: every table and column has a comment.
+
+## Work on it
+
+```bash
+uv sync                               # or pip install -e . and the dev group
+varda edit                            # change the tables in the browser
+varda generate --out build            # write src/dutch_rail_mart/schema
+pytest
+```
+
+`tables/` and `codes/` hold the model. varda writes everything in `src/dutch_rail_mart/schema`, so
+nobody edits that by hand. `source.py` reads the files, `transform.py` shapes them, and `load.py` and
+`checks.py` work for any mart that varda describes.
+
+## The data
+
+The data comes from [Rijden de Treinen](https://www.rijdendetreinen.nl/en/open-data), which makes it
+from what NS publishes. The trains and the disruptions are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the stations under
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/). We changed it as described above:
+cancelled stops have no delay, a few coordinates are repaired, and the rest is only shaped into
+tables. `tests/data` holds a small part of the original files, unchanged.
+
+The code is under the [MIT license](LICENSE).

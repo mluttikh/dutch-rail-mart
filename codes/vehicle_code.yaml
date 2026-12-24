@@ -1,0 +1,6 @@
+codes: VehicleCode
+description: What passengers travel in. A bus may run in place of a train.
+values:
+  TRAIN: {title: Train}
+  BUS: {title: Bus}
+  TAXI: {title: Taxi bus}

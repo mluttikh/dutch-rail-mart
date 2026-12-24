@@ -1,0 +1,11 @@
+codes: StationTypeCode
+description: What kind of trains stop at a station, and whether people change trains there.
+values:
+  megastation: {title: Mega station}
+  knooppuntIntercitystation: {title: Intercity junction}
+  intercitystation: {title: Intercity station}
+  knooppuntSneltreinstation: {title: Fast train junction}
+  sneltreinstation: {title: Fast train station}
+  knooppuntStoptreinstation: {title: Local train junction}
+  stoptreinstation: {title: Local train station}
+  facultatiefStation: {title: Not regularly served}

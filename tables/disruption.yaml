@@ -1,0 +1,26 @@
+fact: Disruption
+description: A disruption that passengers were told about.
+fact_type: transaction
+grain: one row per disruption
+grain_columns: [disruption_number]
+dimensions:
+  start_date: {to: Date, description: The day the disruption began.}
+  cause: {to: Cause, description: The last cause that passengers were told.}
+  statistical_cause:
+    to: Cause
+    description: >-
+      The cause to count by. It differs from what passengers were told where that became
+      something general, such as an earlier disruption.
+degenerate_dimensions:
+  disruption_number: {type: integer, description: "The source's number, also in the address of its page."}
+  affected_lines: {type: text(1000), required: false, description: The lines as the railways wrote them.}
+  started_at: {type: timestamp, required: true, description: In Dutch local time.}
+  ended_at: {type: timestamp, required: false, description: In Dutch local time.}
+measures:
+  duration:
+    type: integer
+    unit: {symbol: min, ucum_code: min}
+    minimum: 0
+    additivity: additive
+    required: false
+    description: How many minutes it lasted. Disruptions overlap, so a sum isn't a length of time.

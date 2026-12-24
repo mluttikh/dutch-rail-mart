@@ -1,0 +1,13 @@
+# What varda serve and varda site write
+/site/
+/public/
+# Where the vocabulary's editor is on this computer (varda edit)
+/varda.local.yaml
+
+.venv/
+__pycache__/
+/build/
+/dist/
+*.duckdb
+.ruff_cache/
+.pytest_cache/

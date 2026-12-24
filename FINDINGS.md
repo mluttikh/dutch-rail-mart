@@ -1,0 +1,45 @@
+# Findings
+
+What building this told us about varda, about the data, and about the other tools. A workaround in
+this package isn't finished until it is written down here.
+
+## varda
+
+| | What happened | What we did here | What varda could do |
+|---|---|---|---|
+| V1 | A check that found nothing still returned a row with 0 | Nothing | Fixed in [#121](https://github.com/mluttikh/varda/pull/121) |
+| V2 | Two messages about a bridge sent us in a circle | Made it a fact | Fixed in the same pull request |
+| V3 | Nothing loads the tables | `load.py`, which reads only `tables.py` | Generate it, once it has proved itself |
+| V4 | Nothing runs the checks | `checks.py`, which also reads the claim above each query | The same |
+| V5 | A fact can't have a second key, such as one stop per train per station: `alternate_keys` is for a dimension | A test | Allow it on a fact, and check it |
+| V6 | DuckDB takes a text of any length for `VARCHAR(8)`, and no check says so | The loader looks | A check, where the database doesn't look |
+| V7 | A file `mart.duckdb` can't hold the schema `mart`. The documentation warns, and we did it anyway | Another name, and a message | Say it in the DDL file too, or choose another default schema |
+| V8 | No claim says how many rows there should be | The build compares with the source | Perhaps nothing: only the load knows |
+| V9 | The website doesn't say how to get the data | The README | A place for it on the home page |
+| V10 | `varda init` can't know that the output belongs in a package, so we wrote six lines of `output:` | Six lines | One setting for the folder of all generated files |
+| V11 | With `bindings` moved by `output:`, the workflow that varda made publishes a website without `bindings.json`, and says nothing. termloom then can't find the tables | Didn't move it | Write it to `--out` as well, or stop with a message |
+
+## The data
+
+| | What it is | What we do |
+|---|---|---|
+| D1 | A cancelled stop has a delay of 0. In October 2025 that is 98,215 arrivals | No delay |
+| D2 | `Service:Maximum delay` isn't the largest delay of the service. It differs from row to row | Left out |
+| D3 | A train number can change along the way, for 1,059 services in a month | It belongs to the stop |
+| D4 | The group of a cause is that of the *statistical* cause, not of the one passengers were told | Two roles for one dimension |
+| D5 | Two English causes each stand for more than one Dutch cause | Dutch is the key |
+| D6 | In the list of 2017, 12 stations have a coordinate without its decimal point | Taken from the next list |
+| D7 | Seven German stations are in no list | Named after their stops |
+| D8 | Three codes, all in Italy, moved to another station: `ALESS` was Alessandria and is Bologna Centrale | Nothing yet. They look like one station with a new name |
+| D9 | Before 2023 there are only files for a whole year | Not supported yet |
+| D10 | The site refuses downloads by Python | The message names the files to download by hand. Our own release will have them |
+
+D1 matters most. With cancelled trains and buses counted as on time, 11.7% of the arrivals in Breda
+were late. Without them it is 13.4%. **No check of the model could have told us.**
+
+## Other tools
+
+| | What happened | What we do |
+|---|---|---|
+| T1 | Ibis 12.0 can't open a table with DuckDB 2.0 | `duckdb<2` |
+| T2 | Loading through SQLAlchemy takes 2 seconds for 50,000 rows. From Polars, DuckDB takes 2 million in a tenth of one | SQLAlchemy only describes the tables |

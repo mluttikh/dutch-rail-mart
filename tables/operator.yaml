@@ -1,0 +1,6 @@
+dimension: Operator
+description: The company, or the brand of several companies, that runs a train.
+scd_type: 1
+natural_key: operator_name
+attributes:
+  operator_name: {type: name, description: "As the source writes it, as in NS or Arriva."}

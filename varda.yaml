@@ -1,0 +1,36 @@
+name: dutch-rail-mart
+title: Dutch rail mart
+description: >-
+  Every stop of every passenger train in the Netherlands, and the disruptions that
+  passengers were told about. Made from the open data of Rijden de Treinen.
+version: 0.1.0
+site: https://mluttikh.github.io/dutch-rail-mart/
+
+types:
+  name: text(60)
+  delay:
+    type: integer
+    unit: {symbol: min, ucum_code: min}
+    # The source writes 0 for a train that is early.
+    minimum: 0
+
+requirements:
+  table: {description: required}
+  measures: {unit: required, description: required}
+
+options:
+  dialect: duckdb
+  schema: mart
+  # The checks run once, after the load. On a month of stops that loads six times
+  # faster and makes a file five times smaller than constraints in the database.
+  constraints: asserted
+
+# What the package needs at runtime goes into the package. The rest does not: the
+# workflow that publishes the website looks for bindings.json where --out says.
+output:
+  sqlalchemy: src/dutch_rail_mart/schema/tables.py
+  sql: src/dutch_rail_mart/schema/mart.sql
+  comments: src/dutch_rail_mart/schema/comments.sql
+  assertions: src/dutch_rail_mart/schema/assertions.sql
+  expectations: src/dutch_rail_mart/schema/expectations.sql
+  binding_assertions: src/dutch_rail_mart/schema/binding_assertions.sql

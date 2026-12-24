@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dutch-rail-mart"
+description = "Every stop of every passenger train in the Netherlands, and the disruptions, as a DuckDB star schema."
+readme = "README.md"
+version = "0.1.0"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    # Ibis 12.0 can't open a table with DuckDB 2: it calls a function that is gone.
+    "duckdb>=1.4,<2",
+    "ibis-framework[duckdb]>=12",
+    "platformdirs>=4",
+    "polars>=1.30",
+    # Reads the generated description of the tables. Nothing connects through it.
+    "sqlalchemy>=2",
+]
+
+[project.scripts]
+dutch-rail-mart = "dutch_rail_mart.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.12",
+    "ty",
+    # The generated checks need what comes after varda 0.6.0.
+    "varda @ git+https://github.com/mluttikh/varda",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dutch_rail_mart"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["src/dutch_rail_mart/schema"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "D1", "PL", "PT"]
+ignore = ["PLR0913"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004", "D1"]

@@ -1,0 +1,25 @@
+dimension: Station
+description: >-
+  A railway station, with a new row each time its name, type or country changes. The
+  source publishes a list every year or two, so a change is dated to the list it is in.
+scd_type: 2
+natural_key: station_code
+attributes:
+  station_code: {type: text(8), description: "The code the railways use, as in UT for Utrecht Centraal."}
+  station_name: name
+  station_type:
+    type: StationTypeCode
+    required: false
+    description: Empty for a station that is in no list, only in the trains' stops.
+  country_code:
+    type: text(3)
+    required: false
+    description: "The country as on a car's number plate, as in NL, D or B."
+  latitude: {type: "decimal(9,6)", required: false, minimum: -90, maximum: 90}
+  longitude: {type: "decimal(9,6)", required: false, minimum: -180, maximum: 180}
+  valid_from:
+    description: >-
+      Start of this version's period, inclusive. The first version starts in 1900, because
+      nothing is known about the time before the first list.
+hierarchies:
+  geography: {path: country_code > station_code, complete: false}
