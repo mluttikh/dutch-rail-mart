@@ -8,7 +8,7 @@ dimensions:
   start_date:
     to: Date
     description: The day the disruption began.
-    means: {wanted: The moment from which passengers are told about a disruption}
+    means: rail:disruption-start
   cause:
     to: Cause
     description: The last cause that passengers were told.
@@ -25,17 +25,17 @@ degenerate_dimensions:
     type: text(1000)
     required: false
     description: The lines as the railways wrote them.
-    means: {wanted: A route between two or more stations that trains run along under one name}
+    means: rail:train-line
   started_at:
     type: timestamp
     required: true
     description: In Dutch local time.
-    means: {wanted: The moment from which passengers are told about a disruption}
+    means: rail:disruption-start
   ended_at:
     type: timestamp
     required: false
     description: In Dutch local time.
-    means: {wanted: The moment at which a disruption is over}
+    means: rail:disruption-end
 measures:
   duration:
     type: integer

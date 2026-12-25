@@ -18,7 +18,7 @@ types:
 vocabulary:
   releases: {rail: "github:mluttikh/dutch-rail-vocabulary"}
   standard: [geo, rdfs, dcterms]
-  pinned: {rail: meaning/rail-0.1.0.digest.json}
+  pinned: {rail: meaning/rail-0.2.0.digest.json}
 
 requirements:
   table: {description: required, means: required}
