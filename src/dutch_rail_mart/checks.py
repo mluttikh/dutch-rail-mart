@@ -23,8 +23,10 @@ class Broken:
     rows: list[tuple[Any, ...]]
 
     def __str__(self) -> str:
-        """Say it in a line."""
-        return f"{self.claim}: {', '.join(map(str, self.rows))}"
+        """Say it in a line: the claim, the rows that break it, and what to do about it."""
+        claim, _, advice = self.claim.partition(". ")
+        said = f"{claim}: {', '.join(map(str, self.rows))}"
+        return f"{said}. {advice}" if advice else said
 
 
 def sql(name: str) -> str:

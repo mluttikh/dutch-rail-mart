@@ -199,7 +199,9 @@ def test_a_cause_that_the_vocabulary_lacks_is_named(
     path.write_text(
         path.read_text(encoding="utf-8").replace("seinstoring", cause), encoding="utf-8"
     )
-    with pytest.raises(rail.BuildError, match="holds a code of CauseCode") as error:
+    with pytest.raises(
+        rail.BuildError, match=r"only codes of CauseCode: .*add it to the list"
+    ) as error:
         rail.build(MONTH, tmp_path / "rail.duckdb", files)
     assert cause.strip() in str(error.value)
 
@@ -221,7 +223,7 @@ def test_what_the_model_refuses_leaves_the_old_database(
         change(files / f"stations/stations-{name}.csv", ",megastation,", ",gigastation,")
     assert main(["build", "2025-10", "--path", str(target), "--files", str(files)]) == 1
     said = capsys.readouterr().err
-    assert "dim_station: station_type holds a code of StationTypeCode: ('gigastation'" in said
+    assert "dim_station: station_type holds only codes of StationTypeCode: ('gigastation'" in said
     assert target.read_bytes() == before
     assert {p.name for p in tmp_path.iterdir()} == {"files", "rail.duckdb"}
 

@@ -28,7 +28,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.12",
     "ty",
-    "varda~=0.6.1",
+    "varda~=0.6.2",
 ]
 
 [tool.hatch.build.targets.wheel]

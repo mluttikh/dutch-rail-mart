@@ -29,7 +29,9 @@ WHERE "cause_name_nl" IS NOT NULL
 GROUP BY "cause_name_nl"
 HAVING count(*) > 1;
 
--- dim_cause: cause_name_nl holds a code of CauseCode
+-- dim_cause: cause_name_nl holds only codes of CauseCode.
+-- Each row is another value. Correct it, or add it to the
+-- list: in the vocabulary, if that is where the codes are.
 SELECT "cause_name_nl", count(*) AS "row_count"
 FROM "mart"."dim_cause"
 WHERE "cause_name_nl" IS NOT NULL
@@ -112,7 +114,9 @@ WHERE "cause_name_nl" IS NOT NULL
       'wisselstoring')
 GROUP BY "cause_name_nl";
 
--- dim_cause: cause_group holds a code of CauseGroupCode
+-- dim_cause: cause_group holds only codes of CauseGroupCode.
+-- Each row is another value. Correct it, or add it to the
+-- list: in the vocabulary, if that is where the codes are.
 SELECT "cause_group", count(*) AS "row_count"
 FROM "mart"."dim_cause"
 WHERE "cause_group" IS NOT NULL
@@ -168,7 +172,9 @@ WHERE "operator_name" IS NOT NULL
 GROUP BY "operator_name"
 HAVING count(*) > 1;
 
--- dim_operator: operator_group holds a code of OperatorCode
+-- dim_operator: operator_group holds only codes of OperatorCode.
+-- Each row is another value. Correct it, or add it to the
+-- list: in the vocabulary, if that is where the codes are.
 SELECT "operator_group", count(*) AS "row_count"
 FROM "mart"."dim_operator"
 WHERE "operator_group" IS NOT NULL
@@ -212,7 +218,9 @@ WHERE "station_code" IS NOT NULL
 GROUP BY "station_code", "valid_from"
 HAVING count(*) > 1;
 
--- dim_station: station_type holds a code of StationTypeCode
+-- dim_station: station_type holds only codes of StationTypeCode.
+-- Each row is another value. Correct it, or add it to the
+-- list: in the vocabulary, if that is where the codes are.
 SELECT "station_type", count(*) AS "row_count"
 FROM "mart"."dim_station"
 WHERE "station_type" IS NOT NULL
@@ -261,7 +269,9 @@ WHERE "train_type_name" IS NOT NULL
 GROUP BY "train_type_name"
 HAVING count(*) > 1;
 
--- dim_train_type: vehicle holds a code of VehicleCode
+-- dim_train_type: vehicle holds only codes of VehicleCode.
+-- Each row is another value. Correct it, or add it to the
+-- list: in the vocabulary, if that is where the codes are.
 SELECT "vehicle", count(*) AS "row_count"
 FROM "mart"."dim_train_type"
 WHERE "vehicle" IS NOT NULL
