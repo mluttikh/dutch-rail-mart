@@ -15,7 +15,7 @@ we build this to find out how well that works for a real case. What we found is 
 ## Use it
 
 ```bash
-pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.2.0/dutch_rail_mart-0.2.0-py3-none-any.whl
+pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.3.0/dutch_rail_mart-0.3.0-py3-none-any.whl
 ```
 
 ```python
@@ -76,8 +76,9 @@ moment, so the command lists the files to download in a browser, and the folder 
 - **A delay of 0 can be a train that was early.** The source doesn't tell the two apart.
 - **A cancelled stop has no delay here.** The source writes 0, which would count as on time.
 - **Buses that replace a train are in it too.** Filter on `vehicle` in `dim_train_type`.
-- **One operator can have several names.** From December 2025 the source also writes *Blauwnet A* and
-  154 where it wrote *Blauwnet*. We keep what it writes, so check the names before you compare months.
+- **One operator can have several names.** Since 14 December 2025 the source writes *Blauwnet A* or 154
+  where it wrote *Blauwnet*. `operator_name` has what it writes. Count by `operator_group` to compare
+  months. In there, *RRReis* is only the trains of Keolis: those of Arriva got that name later.
 - **Times are Dutch local time,** so the night the clock goes back has one hour twice.
 - **A station's changes are dated to a list,** and there are only five, from 2017 to 2023.
 - **These aren't the official figures.** You choose what "late" means.

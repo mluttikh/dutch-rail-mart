@@ -3,7 +3,7 @@ title: Dutch rail mart
 description: >-
   Every stop of every passenger train in the Netherlands, and the disruptions that
   passengers were told about. Made from the open data of Rijden de Treinen.
-version: 0.2.0
+version: 0.3.0
 site: https://mluttikh.github.io/dutch-rail-mart/
 
 types:
@@ -14,11 +14,11 @@ types:
     # The source writes 0 for a train that is early.
     minimum: 0
 
-# The vocabulary that `means:` picks its terms from. `varda bind pull rail 0.3.0` pins another release.
+# The vocabulary that `means:` picks its terms from. `varda bind pull rail 0.4.0` pins another release.
 vocabulary:
   releases: {rail: "github:mluttikh/dutch-rail-vocabulary"}
   standard: [schema, rdfs, dcterms]
-  pinned: {rail: meaning/rail-0.3.0.digest.json}
+  pinned: {rail: meaning/rail-0.4.0.digest.json}
 
 requirements:
   table: {description: required, means: required}

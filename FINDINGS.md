@@ -29,6 +29,8 @@ this package isn't finished until it is written down here.
 | V20 | We wrote `geo:lat` for a latitude. varda knows `geo` as GeoSPARQL, which has no `lat`, and `varda check --strict` was silent. We saw it in a comment in the database, one release later | `schema:latitude` | Say when a standard vocabulary has no such term. It has their names and addresses, not their terms |
 | V21 | A mart grows, and nothing in the model says how a dimension keeps its keys. Our loader numbered the rows anew each time, so a file from last month would have pointed to the wrong stations, without a message | `load(known=)`: what is known keeps its key, and new rows get the next | The same as V3: the module that fills a mart has to do this |
 | V22 | A fact is one table in the model and a file for each month outside it. Views over the files work, and the comments fit on them. Only the primary keys are gone. varda's check on the comments finds none, because it only looks at tables | `parquet.show`, and the checks run on tables | The same as V18, and look at views too |
+| V23 | The source's 36 names for 16 operators need a translation to our codes. A code list says what a code *means*, but not which words in a source stand for it. So this knowledge about the data is hidden in Python | `OPERATORS` in `transform.py`, and a test that it has every code | Words of a source beside each code, from which a loader and the documentation can read |
+| V24 | A new column in one dimension, for all 24 months: `varda check` and `varda generate` needed nothing from us. Of the 77 released files, one of 1.2 KB is new | The loader works out the column for the names of earlier months too | Nothing |
 
 ## The data
 
@@ -44,9 +46,11 @@ this package isn't finished until it is written down here.
 | D8 | Three codes, all in Italy, moved to another station: `ALESS` was Alessandria and is Bologna Centrale | Nothing yet. They look like one station with a new name |
 | D9 | Before 2023 there are only files for a whole year | A year file will do for any of its months. For October 2025 both give the same rows |
 | D10 | The site refuses downloads by Python | The message names the files to download by hand. Our own release has them |
-| D11 | From December 2025 one operator has several names. *Blauwnet* is also *Blauwnet A*, *Blauwnet K*, 154 and 155; *DB* is also *Deutsche B*. The numbers look like codes of the operators | Kept as written. A table of names needs somebody who knows them |
+| D11 | From 14 December 2025 one operator has several names: four days of numbers, such as 154, and then new names, such as *Blauwnet A*. The same train number at the same station shows which belong together | Kept as written, with one name that stays the same beside it: `operator_group` |
 | D12 | *Metro ipv trein* is a kind of train in the files. We took all that isn't a bus or taxi for a train, so a metro would have counted as one | A term and a code for metro. The build stops at anything else that runs "ipv trein", in place of a train |
 | D13 | A year file isn't in the order of the days: some rows of January come much later | Each month is read from the whole file |
+| D14 | A name that looks alike can be something else. *RRReis A* was called *Arriva* before, not *RRReis*: together they would make RRReis four times as large in a day. *Rnet* is two buses on the line of *Eurobahn* | Grouped by the trains, not by the word. *Rnet* has no group |
+| D15 | Four trains of *Breng* ran in Leeuwarden and Rotterdam, where it never was. It is 22 stops in two years | Nothing |
 
 D1 matters most. With cancelled trains and buses counted as on time, 11.7% of the arrivals in Breda
 were late. Without them it is 13.4%. **No check of the model could have told us.**

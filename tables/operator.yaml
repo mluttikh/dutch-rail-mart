@@ -5,3 +5,10 @@ means: rail:train-operator
 natural_key: operator_name
 attributes:
   operator_name: {type: name, description: "As the source writes it, as in NS or Arriva.", means: rdfs:label}
+  operator_group:
+    type: OperatorCode
+    required: false
+    description: >-
+      The operator under one name that stays the same, to compare months. The source has
+      several names for one operator, most of them since 14 December 2025. Empty where we
+      can't tell.

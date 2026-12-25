@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "dutch-rail-mart"
 description = "Every stop of every passenger train in the Netherlands, and the disruptions, as a DuckDB star schema."
 readme = "README.md"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]

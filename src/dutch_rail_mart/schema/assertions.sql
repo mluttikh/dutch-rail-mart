@@ -168,6 +168,29 @@ WHERE "operator_name" IS NOT NULL
 GROUP BY "operator_name"
 HAVING count(*) > 1;
 
+-- dim_operator: operator_group holds a code of OperatorCode
+SELECT "operator_group", count(*) AS "row_count"
+FROM "mart"."dim_operator"
+WHERE "operator_group" IS NOT NULL
+  AND "operator_group" NOT IN (
+      'Arriva',
+      'Blauwnet',
+      'Breng',
+      'DB',
+      'Eurobahn',
+      'European Sleeper',
+      'Keolis',
+      'NMBS',
+      'NS',
+      'NS International',
+      'Qbuzz',
+      'R-net',
+      'RRReis',
+      'TCS',
+      'VIAS',
+      'ZLSM')
+GROUP BY "operator_group";
+
 -- dim_station: PRIMARY KEY ("station_key")
 SELECT "station_key", count(*) AS "row_count"
 FROM "mart"."dim_station"

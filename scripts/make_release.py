@@ -39,9 +39,10 @@ ABOUT = {
 DAY = "2025-10-28"
 
 NOTES = """\
-Tables of [dutch-rail-mart](https://github.com/mluttikh/dutch-rail-mart) as Parquet files. They
-have the trains and disruptions of {months}, and the dimensions of every month until now. The
-Python package downloads what it needs by itself. Anything that reads Parquet can use them too.
+Tables of [dutch-rail-mart](https://github.com/mluttikh/dutch-rail-mart) as Parquet files.
+{what}
+
+The Python package downloads what it needs by itself. Anything that reads Parquet can use them too.
 
 The data comes from [Rijden de Treinen](https://www.rijdendetreinen.nl/en/open-data). The trains
 and the disruptions are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the
@@ -110,8 +111,14 @@ def main() -> None:
         return
     save(listing, files)
     parts = release.months(new)
+    dimensions = ", ".join(f"`{f.table}`" for f in new if not f.part)
+    what = [f"The trains and disruptions of {release.spans(parts)}."] if parts else []
+    if dimensions:
+        what.append(f"For every month until now: {dimensions}.")
+    if len(new) < len(files):
+        what.append("The other tables and months are in the releases before this one.")
     notes = ROOT / "dist" / f"{args.tag}.md"
-    notes.write_text(NOTES.format(months=release.spans(parts)), encoding="utf-8")
+    notes.write_text(NOTES.format(what=" ".join(what)), encoding="utf-8")
     print(f"{len(new)} files, {sum(f.size for f in new) / 1e6:.0f} MB; {len(files)} in the list")
     print(
         f"gh release create {args.tag} --latest=false --title {args.tag} "

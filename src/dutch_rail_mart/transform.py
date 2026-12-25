@@ -19,6 +19,31 @@ if TYPE_CHECKING:
 #: Nothing is known before the first station list, so the first version covers it all.
 ALWAYS = datetime(1900, 1, 1)
 
+#: Every name that the source has for an operator, by the one name we give it. They belong
+#: together because the same train numbers ran under them, not because the names look alike.
+#: RRReis A had the name Arriva until 14 December 2025, so it was never a part of RRReis.
+OPERATORS = {
+    "Arriva": ("Arriva", "69", "RRReis A"),
+    "Blauwnet": ("Blauwnet", "154", "155", "Blauwnet A", "Blauwnet K"),
+    "Breng": ("Breng",),
+    "DB": ("DB", "Deutsche B"),
+    "European Sleeper": ("Eu Sleeper", "211"),
+    "Eurobahn": ("Eurobahn", "EB"),
+    "Keolis": ("Keolis",),
+    "NMBS": ("NMBS",),
+    "NS": ("NS",),
+    "NS International": ("NS Int", "200", "202", "NS Interna"),
+    "Qbuzz": ("Qbuzz",),
+    "R-net": ("R-net", "137", "R-net NS", "R-net Qb"),
+    "RRReis": ("RRReis", "63", "RRReis K"),
+    "TCS": ("TCS OV", "970", "TCS"),
+    "VIAS": ("VIAS",),
+    "ZLSM": ("ZLSM",),
+}
+
+#: Two buses in January 2024, on the line of Eurobahn. Nothing says that they were R-net's.
+UNCLEAR = ("Rnet",)
+
 #: What makes a new version of a station. A corrected coordinate doesn't.
 TRACKED = ("station_name", "station_type", "country_code")
 
@@ -38,7 +63,7 @@ def frames(
     return {
         "dim_date": dates(source.stops, source.disruptions),
         "dim_station": stations(source.stations, source.stops),
-        "dim_operator": source.stops.select(operator_name="operator").unique(),
+        "dim_operator": operators(source.stops, known.get("dim_operator")),
         "dim_train_type": train_types(source.stops),
         "dim_cause": causes(source.causes, known.get("dim_cause")),
         "fct_train_stop": train_stops(source.stops),
@@ -107,6 +132,25 @@ def stations(lists: Mapping[date, pl.DataFrame], stops: pl.DataFrame) -> pl.Data
 def _degrees(column: str, limit: int) -> pl.Expr:
     value = pl.col(column).cast(pl.Float64)
     return pl.when(value.abs() <= limit).then(value).round(6)
+
+
+def operators(stops: pl.DataFrame, known: pl.DataFrame | None = None) -> pl.DataFrame:
+    """The names of the operators, each with the one name that stays the same.
+
+    That is worked out for the ``known`` names as well, since it may be new or have changed.
+    """
+    names = stops.select(operator_name="operator")
+    if known is not None:
+        names = pl.concat([names, known.select("operator_name")])
+    names = names.unique()
+    group = {name: group for group, given in OPERATORS.items() for name in given}
+    new = names.filter(~pl.col("operator_name").is_in([*group, *UNCLEAR]))["operator_name"].sort()
+    if new.len():
+        msg = f"these operators are new: {', '.join(new)}; give each a place in OPERATORS"
+        raise DataError(msg)
+    return names.with_columns(
+        operator_group=pl.col("operator_name").replace_strict(group, default=None)
+    )
 
 
 def train_types(stops: pl.DataFrame) -> pl.DataFrame:

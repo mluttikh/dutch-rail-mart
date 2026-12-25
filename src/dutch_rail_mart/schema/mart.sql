@@ -39,10 +39,13 @@ CREATE TABLE "mart"."dim_date" (
 -- Slowly-changing: TYPE_1
 CREATE TABLE "mart"."dim_operator" (
     "operator_key" INTEGER PRIMARY KEY,
-    "operator_name" VARCHAR(60) NOT NULL
+    "operator_name" VARCHAR(60) NOT NULL,
+    "operator_group" VARCHAR(16)
 );
 -- Not enforced here. The loader is trusted to hold:
 --   UNIQUE ("operator_name")
+-- operator_group holds a code of OperatorCode; this level leaves it to the
+-- loader, so the assertions check it.
 
 -- A railway station, with a new row each time its name, type or country
 -- changes. The source publishes a list every year or two, so a change is dated

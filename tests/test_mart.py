@@ -20,7 +20,7 @@ from dutch_rail_mart import checks, parquet, release, source, transform
 from dutch_rail_mart.__main__ import main
 from dutch_rail_mart.build import empty as make_tables
 from dutch_rail_mart.load import LoadError, load
-from dutch_rail_mart.schema.tables import metadata
+from dutch_rail_mart.schema.tables import OperatorCode, metadata
 from dutch_rail_mart.update import update
 
 DATA = Path(__file__).parent / "data"
@@ -401,6 +401,41 @@ def test_the_same_month_again_changes_nothing(two: Path, tmp_path: Path) -> None
     again = update(["2025-10"], two, old=old, out=tmp_path / "2", tag="data-2", about={"by": "me"})
     assert set(again) == set(old)
     assert not list((tmp_path / "2").iterdir())
+
+
+def test_a_new_column_in_a_dimension_leaves_the_facts(two: Path, tmp_path: Path) -> None:
+    """The operators as they were released before they had a group: only their file changes."""
+    old = updated(["2025-10", "2025-11"], two, tmp_path / "1")
+    (operators,) = (f for f in old if f.table == "dim_operator")
+    before = pl.read_parquet(old[operators])
+    extra = pl.DataFrame({"operator_key": [99], "operator_name": ["Blauwnet K"]}).cast(
+        {"operator_key": before.schema["operator_key"]}
+    )
+    old[operators] = tmp_path / "before.parquet"
+    pl.concat([before.drop("operator_group"), extra]).write_parquet(old[operators])
+    needed = {f: p for f, p in old.items() if f.part != "2025-10"}
+    made = updated(["2025-11"], two, tmp_path / "2", needed, "data-2")
+    assert [f.name for f in made if f.tag == "data-2"] == ["dim_operator.parquet"]
+    after = pl.read_parquet(tmp_path / "2" / "dim_operator.parquet")
+    assert (
+        after.select(before.drop("operator_group").columns)
+        .head(before.height)
+        .equals(before.drop("operator_group"))
+    )
+    # Its month isn't loaded now, but its name gets a group all the same.
+    assert after.filter(pl.col("operator_key") == 99)["operator_group"].to_list() == ["Blauwnet"]
+
+
+def test_every_operator_has_one_name() -> None:
+    names = [n for given in transform.OPERATORS.values() for n in given]
+    assert len(names) == len(set(names))
+    assert set(transform.OPERATORS) == {c.value for c in OperatorCode}
+    found = transform.operators(pl.DataFrame({"operator": ["154", "RRReis A", "RRReis K", "Rnet"]}))
+    assert dict(found.iter_rows()) == {
+        "154": "Blauwnet", "RRReis A": "Arriva", "RRReis K": "RRReis", "Rnet": None,
+    }  # fmt: skip
+    with pytest.raises(rail.DataError, match="these operators are new: 156, Blauwnet Q; give each"):
+        transform.operators(pl.DataFrame({"operator": ["NS", "Blauwnet Q", "156"]}))
 
 
 def test_a_group_that_a_month_does_not_tell_stays_known(files: Path) -> None:

@@ -103,9 +103,9 @@ def _numbered(table: sa.Table, frame: pl.DataFrame, known: pl.DataFrame | None) 
 def _kept(table: sa.Table, frame: pl.DataFrame, known: pl.DataFrame | None) -> pl.DataFrame:
     """Add the known rows that the frame lacks, and put all in the order of their key."""
     key = [c.name for c in table.primary_key]
-    if known is not None:
-        lacking = _fitted(table, known.join(frame, on=key, how="anti"))
-        frame = pl.concat([frame, lacking])
+    # Only with rows to add, for the known ones may be of before the table got a column.
+    if known is not None and (lacking := known.join(frame, on=key, how="anti")).height:
+        frame = pl.concat([frame, _fitted(table, lacking)])
     return frame.sort(key)
 
 

@@ -1,0 +1,21 @@
+codes: OperatorCode
+description: >-
+  The company, or the brand of several companies, that runs a train service.
+means: rail:train-operator
+values:
+  Arriva: {title: Arriva, means: rail:arriva}
+  Blauwnet: {title: Blauwnet, means: rail:blauwnet}
+  Breng: {title: Breng, means: rail:breng}
+  DB: {title: DB, means: rail:db}
+  Eurobahn: {title: Eurobahn, means: rail:eurobahn}
+  European Sleeper: {title: European Sleeper, means: rail:european-sleeper}
+  Keolis: {title: Keolis, means: rail:keolis}
+  NMBS: {title: NMBS, means: rail:nmbs}
+  NS: {title: NS, means: rail:ns}
+  NS International: {title: NS International, means: rail:ns-international}
+  Qbuzz: {title: Qbuzz, means: rail:qbuzz}
+  R-net: {title: R-net, means: rail:r-net}
+  RRReis: {title: RRReis, means: rail:rrreis}
+  TCS: {title: TCS, means: rail:tcs}
+  VIAS: {title: VIAS, means: rail:vias}
+  ZLSM: {title: ZLSM, means: rail:zlsm}

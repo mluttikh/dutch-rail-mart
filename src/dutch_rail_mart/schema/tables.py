@@ -114,6 +114,25 @@ class CauseGroupCode(enum.StrEnum):
     weather = "weather"
 
 
+class OperatorCode(enum.StrEnum):
+    Arriva = "Arriva"
+    Blauwnet = "Blauwnet"
+    Breng = "Breng"
+    DB = "DB"
+    Eurobahn = "Eurobahn"
+    V_European_Sleeper = "European Sleeper"
+    Keolis = "Keolis"
+    NMBS = "NMBS"
+    NS = "NS"
+    V_NS_International = "NS International"
+    Qbuzz = "Qbuzz"
+    V_R_net = "R-net"
+    RRReis = "RRReis"
+    TCS = "TCS"
+    VIAS = "VIAS"
+    ZLSM = "ZLSM"
+
+
 class StationTypeCode(enum.StrEnum):
     facultatiefStation = "facultatiefStation"
     intercitystation = "intercitystation"
@@ -291,12 +310,27 @@ dim_operator = sa.Table(
             "role": "NATURAL_KEY",
         },
     ),
+    sa.Column(
+        "operator_group",
+        sa.String(16),
+        nullable=True,
+        comment=(
+            "The operator under one name that stays the same, to compare "
+            "months. The source has several names for one operator, most of "
+            "them since 14 December 2025. Empty where we can't tell."
+        ),
+        info={
+            "role": "ATTRIBUTE",
+            "codes": "OperatorCode",
+        },
+    ),
     comment=(
         "The company, or the brand of several companies, that runs a train."
     ),
     info={
         "role": "DIMENSION",
         "unique_keys": [["operator_name"]],
+        "codes_unenforced": ["operator_group"],
         "scd": "TYPE_1",
     },
 )
