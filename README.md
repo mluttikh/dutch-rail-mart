@@ -133,7 +133,7 @@ It writes the month's files, and the dimensions that got new rows. What there wa
 its files, and a month that gives the same rows again changes nothing. A released file never changes, so
 each time has a new tag. A new model needs every month again, with `--fresh --sample`.
 
-The last line is the command that releases the files. Then commit the list, and push a tag such as `v0.2.0`. The workflow
+The last line is the command that releases the files. Wait until all are there and one downloads. Then commit the list, and push a tag such as `v0.2.0`. The workflow
 installs the package on empty computers, tries it there, and makes the release.
 
 ## The data

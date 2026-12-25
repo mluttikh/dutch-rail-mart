@@ -57,3 +57,4 @@ were late. Without them it is 13.4%. **No check of the model could have told us.
 |---|---|---|
 | T1 | Ibis 12.0 can't open a table with DuckDB 2.0 | `duckdb<2` |
 | T2 | Loading through SQLAlchemy takes 2 seconds for 50,000 rows. From Polars, DuckDB takes 2 million in a tenth of one | SQLAlchemy only describes the tables |
+| T3 | GitHub remembers for a minute or so that a file wasn't there. Whoever asks for a file before its release is public gets 404 for a while after it | Download from a new release before the package names it, and wait if that gives 404 |
