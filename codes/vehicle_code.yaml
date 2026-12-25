@@ -3,5 +3,6 @@ description: What passengers travel in on a train service.
 means: rail:vehicle
 values:
   BUS: {title: Bus, means: rail:bus}
+  METRO: {title: Metro, means: rail:metro}
   TAXI: {title: Taxi bus, means: rail:taxi-bus}
   TRAIN: {title: Train, means: rail:train}

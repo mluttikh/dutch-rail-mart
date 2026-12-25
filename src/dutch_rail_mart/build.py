@@ -15,7 +15,9 @@ from .load import load
 from .schema.tables import metadata
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable
+    from collections.abc import Callable, Generator, Iterable, Mapping
+
+    import polars as pl
 
 
 class BuildError(Exception):
@@ -61,25 +63,37 @@ def build(
     """Build a database from the source's files for a number of months, and give its path."""
     months = sorted(set(months))
     say(f"reading the files for {', '.join(months)}")
-    read = source.read(months, files or folder() / "files")
-    frames = transform.frames(read)
-
     with create(path) as con:
-        counts = load(con, metadata, frames)
-        for table, rows in counts.items():
-            say(f"{table:<24}{rows:>12,} rows")
-        count, broken = checks.run(con)
-        # No claim of the model says how many rows there should be.
-        for table, given in (
-            ("fct_train_stop", read.stops.height),
-            ("fct_disruption", read.disruptions.height),
-        ):
-            if counts[table] != given:
-                broken.append(
-                    checks.Broken(f"{table} has every row of the source", [(counts[table], given)])
-                )
-        if broken:
-            msg = "\n".join(["the data breaks what the model says:", *map(str, broken)])
-            raise BuildError(msg)
-        say(f"{count} checks, and all is well")
+        fill(con, months, files or folder() / "files", say=say)
     return path
+
+
+def fill(
+    con: duckdb.DuckDBPyConnection,
+    months: list[str],
+    files: Path,
+    known: Mapping[str, pl.DataFrame] | None = None,
+    say: Callable[[str], object] = lambda _: None,
+) -> None:
+    """Fill empty tables from the source's files, and stop if the data breaks the model.
+
+    ``known`` has the dimensions as they were, whose rows keep their keys.
+    """
+    read = source.read(months, files)
+    counts = load(con, metadata, transform.frames(read, known), known)
+    for table, rows in counts.items():
+        say(f"{table:<24}{rows:>12,} rows")
+    count, broken = checks.run(con)
+    # No claim of the model says how many rows there should be.
+    for table, given in (
+        ("fct_train_stop", read.stops.height),
+        ("fct_disruption", read.disruptions.height),
+    ):
+        if counts[table] != given:
+            broken.append(
+                checks.Broken(f"{table} has every row of the source", [(counts[table], given)])
+            )
+    if broken:
+        msg = "\n".join(["the data breaks what the model says:", *map(str, broken)])
+        raise BuildError(msg)
+    say(f"{count} checks, and all is well")

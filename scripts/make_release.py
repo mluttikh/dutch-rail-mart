@@ -1,24 +1,30 @@
-"""Write the files of a data release, the list of them, and the sample in the package.
+"""Add months to the released tables, or make them again.
 
-    dutch-rail-mart build 2025-10
-    python scripts/make_release.py data-2025-10 dutch-rail.duckdb
+    python scripts/make_release.py TAG FILES MONTH...
+    python scripts/make_release.py data-2025-12 ~/rail 2025-11 2025-12
 
-The files go to ``dist/TAG``. The last line says how to release them. That is done from the
-computer that has the source's files, since the source refuses downloads by a program. The
-files come before a release of the package, whose list names them.
+FILES has the source's files, in the folders ``services``, ``disruptions`` and ``stations``. The
+new and changed files go to ``dist/TAG``, and ``released.json`` lists all there are. The last line
+says how to release them. That is done from the computer that has the source's files, since the
+source refuses downloads by a program. The files come before a release of the package, whose list
+names them.
+
+``--fresh`` forgets what was released. A new model needs that, and then every month again.
+``--sample`` also makes the day in the package again, from its month. A new model needs that too.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
-import sys
 from pathlib import Path
 
 import duckdb
 
-from dutch_rail_mart import parquet
+from dutch_rail_mart import parquet, release
 from dutch_rail_mart.schema.tables import metadata
+from dutch_rail_mart.update import update
 
 ROOT = Path(__file__).parent.parent
 PACKAGE = ROOT / "src" / "dutch_rail_mart"
@@ -30,12 +36,12 @@ ABOUT = {
     "made_with": "https://github.com/mluttikh/dutch-rail-mart",
 }
 #: An ordinary day: 6.0% of the arrivals were late, and 6.1% in the whole month.
-DAY = 20251028
+DAY = "2025-10-28"
 
 NOTES = """\
-The tables of [dutch-rail-mart](https://github.com/mluttikh/dutch-rail-mart) as Parquet files,
-for the trains of {months} and the disruptions of {years}. The Python package downloads them
-by itself. Anything that reads Parquet can use them too.
+Tables of [dutch-rail-mart](https://github.com/mluttikh/dutch-rail-mart) as Parquet files. They
+have the trains and disruptions of {months}, and the dimensions of every month until now. The
+Python package downloads what it needs by itself. Anything that reads Parquet can use them too.
 
 The data comes from [Rijden de Treinen](https://www.rijdendetreinen.nl/en/open-data). The trains
 and the disruptions are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the
@@ -43,56 +49,75 @@ stations under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). We sha
 gave cancelled stops no delay, and repaired a few coordinates.
 
 [What the tables and columns mean](https://mluttikh.github.io/dutch-rail-mart/)
-
-| File | Rows |
-|---|---|
-{files}
 """
 
 
-def save(path: Path, tag: str, files: list[parquet.File]) -> None:
+def save(path: Path, files: list[parquet.File]) -> None:
     """Write a list of files."""
-    data = {"tag": tag, "files": parquet.listed(files)}
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    lines = ",\n".join(f"  {json.dumps(f)}" for f in parquet.listed(files))
+    path.write_text(f"[\n{lines}\n]\n", encoding="utf-8")
 
 
-def main(tag: str, database: Path) -> None:
+def sample(files: dict[parquet.File, Path], tag: str) -> None:
+    """Cut the day out of its month."""
+    out = PACKAGE / "sample"
+    shutil.rmtree(out, ignore_errors=True)
+    made = []
+    with duckdb.connect() as con:
+        release.show(con, {f: p for f, p in files.items() if f.part in (None, DAY[:7])})
+        for table in metadata.sorted_tables:
+            dates = [
+                c.name for c in table.columns if c.name in ("service_date_key", "start_date_key")
+            ]
+            where = f"{dates[0]} = {DAY.replace('-', '')}" if dates else "true"
+            part = DAY if dates else None
+            made.append(
+                parquet.write(con, table, out, tag=tag, about=ABOUT, part=part, where=where)
+            )
+    save(out / "files.json", made)
+
+
+def main() -> None:
     """Write it all."""
-    out, sample = ROOT / "dist" / tag, PACKAGE / "sample"
-    for folder in (out, sample):
-        shutil.rmtree(folder, ignore_errors=True)
-    with duckdb.connect(str(database), read_only=True) as con:
-        files = parquet.write(con, metadata, out, ABOUT)
-        day = {
-            "fct_train_stop": f"service_date_key = {DAY}",
-            "fct_disruption": f"start_date_key = {DAY}",
-            "fct_disruption_station": f"start_date_key = {DAY}",
-        }
-        save(sample / "files.json", tag, parquet.write(con, metadata, sample, ABOUT, day))
-        months, years = (
-            ", ".join(
-                v
-                for (v,) in con.execute(
-                    f"SELECT DISTINCT {column}::VARCHAR FROM mart.{fact} "
-                    f"JOIN mart.dim_date ON date_key = {key} ORDER BY 1"
-                ).fetchall()
-            )
-            for column, fact, key in (
-                ("calendar_month", "fct_train_stop", "service_date_key"),
-                ("calendar_year", "fct_disruption", "start_date_key"),
-            )
-        )
-    save(PACKAGE / "released.json", tag, files)
-    notes = ROOT / "dist" / f"{tag}.md"
-    rows = "\n".join(f"| `{f.name}` | {f.rows:,} |" for f in files)
-    notes.write_text(NOTES.format(months=months, years=years, files=rows), encoding="utf-8")
-    print(f"{out}: {sum(f.size for f in files):,} bytes")
-    print(f"{sample}: {sum(f.stat().st_size for f in sample.iterdir()):,} bytes")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("tag")
+    parser.add_argument("files", type=Path)
+    parser.add_argument("months", nargs="+")
+    parser.add_argument("--fresh", action="store_true")
+    parser.add_argument("--sample", action="store_true")
+    args = parser.parse_args()
+    listing = PACKAGE / "released.json"
+    out = ROOT / "dist" / args.tag
+    old = [] if args.fresh else release.listed(listing)
+    if any(f.tag == args.tag for f in old):
+        parser.error(f"{args.tag} is released already, and a released file never changes")
+    shutil.rmtree(out, ignore_errors=True)
+    needed = release.fetch([f for f in old if f.part is None or f.part in args.months], say=print)
+    made = update(
+        args.months, args.files, old=needed, out=out, tag=args.tag, about=ABOUT, say=print
+    )
+    again = {(f.table, f.part) for f in made}
+    files = sorted(
+        [f for f in old if (f.table, f.part) not in again] + made,
+        key=lambda f: (f.table, f.part or ""),
+    )
+    new = [f for f in files if f.tag == args.tag]
+    if args.sample:
+        paths = {f: out / f.name if f in new else needed[f] for f in made}
+        sample(paths, args.tag)
+    if not new:
+        print("nothing changed")
+        return
+    save(listing, files)
+    parts = release.months(new)
+    notes = ROOT / "dist" / f"{args.tag}.md"
+    notes.write_text(NOTES.format(months=release.spans(parts)), encoding="utf-8")
+    print(f"{len(new)} files, {sum(f.size for f in new) / 1e6:.0f} MB; {len(files)} in the list")
     print(
-        f"gh release create {tag} --latest=false --title {tag} "
-        f"--notes-file dist/{tag}.md dist/{tag}/*.parquet"
+        f"gh release create {args.tag} --latest=false --title {args.tag} "
+        f"--notes-file dist/{args.tag}.md dist/{args.tag}/*.parquet"
     )
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], Path(sys.argv[2]))
+    main()

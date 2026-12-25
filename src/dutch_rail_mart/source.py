@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
+import duckdb
 import polars as pl
 
 if TYPE_CHECKING:
@@ -74,15 +75,23 @@ class SourceError(Exception):
 
 @dataclass(frozen=True)
 class Source:
-    """The files as they are: every value is text, and only the names are ours."""
+    """The files as they are: every value is text, and only the names are ours.
+
+    ``disruptions`` are those that began in the months. ``causes`` has all of the same years,
+    because a cause may get its group in another month.
+    """
 
     stops: pl.DataFrame
     disruptions: pl.DataFrame
+    causes: pl.DataFrame
     stations: Mapping[date, pl.DataFrame]
 
 
-def names(months: Iterable[str]) -> dict[str, list[str]]:
-    """Name the files that a number of months need, by what they hold."""
+def names(months: Iterable[str], folder: Path) -> dict[str, list[str]]:
+    """Name the files that a number of months need, by what they hold.
+
+    The source has the trains by month and by year. A year that is in ``folder`` will do.
+    """
     months = sorted(set(months))
     if not months:
         msg = "name at least one month, such as 2025-10"
@@ -95,12 +104,17 @@ def names(months: Iterable[str]) -> dict[str, list[str]]:
             msg = f"there is no file for {month}: the source has months from {FIRST_MONTH}"
             raise SourceError(msg)
     return {
-        "stops": [f"services/services-{m}.csv.gz" for m in months],
+        "stops": [_trains(m, folder) for m in months],
         "disruptions": [
             f"disruptions/disruptions-{y}.csv" for y in sorted({m[:4] for m in months})
         ],
         "stations": [f"stations/stations-{m}.csv" for m in STATION_LISTS],
     }
+
+
+def _trains(month: str, folder: Path) -> str:
+    name, year = (f"services/services-{part}.csv.gz" for part in (month, month[:4]))
+    return year if (folder / year).exists() and not (folder / name).exists() else name
 
 
 def fetch(files: Iterable[str], folder: Path) -> None:
@@ -137,11 +151,16 @@ def fetch(files: Iterable[str], folder: Path) -> None:
 
 def read(months: Iterable[str], folder: Path) -> Source:
     """Read the files for ``months``, such as ``2025-10``, downloading what isn't there."""
-    files = names(months)
+    months = sorted(set(months))
+    files = names(months, folder)
     fetch([name for group in files.values() for name in group], folder)
+    disruptions = pl.concat([_table(folder / n, DISRUPTIONS) for n in files["disruptions"]])
     return Source(
-        stops=pl.concat([_table(folder / n, STOPS) for n in files["stops"]]),
-        disruptions=pl.concat([_table(folder / n, DISRUPTIONS) for n in files["disruptions"]]),
+        stops=pl.concat(
+            [_month(folder / n, m) for n, m in zip(files["stops"], months, strict=True)]
+        ),
+        disruptions=disruptions.filter(pl.col("started_at").str.slice(0, 7).is_in(months)),
+        causes=disruptions,
         stations={
             date(int(m[:4]), int(m[5:]), 1): _table(folder / n, STATIONS)
             for m, n in zip(STATION_LISTS, files["stations"], strict=True)
@@ -149,8 +168,24 @@ def read(months: Iterable[str], folder: Path) -> Source:
     )
 
 
+def _month(path: Path, month: str) -> pl.DataFrame:
+    """Read the trains of a month, from its own file or from that of its year."""
+    if month in path.name:
+        return _table(path, STOPS)
+    # A year is too much to have in memory as text. DuckDB drops the other months as it reads.
+    with duckdb.connect() as con:
+        frame = con.execute(
+            'SELECT * FROM read_csv(?, all_varchar=true) WHERE starts_with("Service:Date", ?)',
+            [str(path), month],
+        ).pl()
+    return _named(frame, path, STOPS)
+
+
 def _table(path: Path, columns: Mapping[str, str]) -> pl.DataFrame:
-    frame = pl.read_csv(path, infer_schema=False)
+    return _named(pl.read_csv(path, infer_schema=False), path, columns)
+
+
+def _named(frame: pl.DataFrame, path: Path, columns: Mapping[str, str]) -> pl.DataFrame:
     gone = [c for c in columns if c not in frame.columns]
     if gone:
         msg = f"{path.name} has no column {', '.join(gone)}; it has {', '.join(frame.columns)}"

@@ -1,6 +1,7 @@
 """The four questions this mart was made for, asked with Ibis.
 
-    python examples/questions.py            # October 2025; downloads 13 MB the first time
+    python examples/questions.py            # the last month; downloads 13 MB once
+    python examples/questions.py 2024 2025  # two years
     python examples/questions.py --sample   # one day, from the package itself
 
 "Late" is five minutes or more here. The operators and the government each have a definition of
@@ -106,7 +107,8 @@ QUESTIONS = (
 
 def main() -> None:
     """Print each question with its answer."""
-    con = rail.sample() if "--sample" in sys.argv else rail.connect()
+    months = sys.argv[1:]
+    con = rail.sample() if "--sample" in months else rail.connect(months or None)
     for question in QUESTIONS:
         print(question.__name__.replace("_", " ").capitalize() + "?")
         print(question(con).to_polars())

@@ -27,14 +27,20 @@ class DataError(Exception):
     """The source says something that the model can't hold."""
 
 
-def frames(source: Source) -> dict[str, pl.DataFrame]:
-    """Make the frame of every table, by the table's name."""
+def frames(
+    source: Source, known: Mapping[str, pl.DataFrame] | None = None
+) -> dict[str, pl.DataFrame]:
+    """Make the frame of every table, by the table's name.
+
+    ``known`` has the dimensions as they were, for what this part of the source doesn't tell.
+    """
+    known = known or {}
     return {
         "dim_date": dates(source.stops, source.disruptions),
         "dim_station": stations(source.stations, source.stops),
         "dim_operator": source.stops.select(operator_name="operator").unique(),
         "dim_train_type": train_types(source.stops),
-        "dim_cause": causes(source.disruptions),
+        "dim_cause": causes(source.causes, known.get("dim_cause")),
         "fct_train_stop": train_stops(source.stops),
         "fct_disruption": disruptions(source.disruptions),
         "fct_disruption_station": disruption_stations(source.disruptions),
@@ -104,9 +110,13 @@ def _degrees(column: str, limit: int) -> pl.Expr:
 
 
 def train_types(stops: pl.DataFrame) -> pl.DataFrame:
-    """The kinds of train, and what passengers sit in."""
+    """The kinds of train, and what passengers sit in.
+
+    Something that runs "ipv trein", in place of a train, isn't one. If we don't know what it
+    is, it must not count as a train either.
+    """
     name = pl.col("train_type_name").str.to_lowercase()
-    return (
+    found = (
         stops.select(train_type_name="train_type")
         .unique()
         .with_columns(
@@ -114,23 +124,35 @@ def train_types(stops: pl.DataFrame) -> pl.DataFrame:
             .then(pl.lit("TAXI"))
             .when(name.str.contains("bus"))
             .then(pl.lit("BUS"))
-            .otherwise(pl.lit("TRAIN"))
+            .when(name.str.contains("metro"))
+            .then(pl.lit("METRO"))
+            .when(~name.str.contains("ipv trein"))
+            .then(pl.lit("TRAIN"))
         )
     )
+    unclear = found.filter(pl.col("vehicle").is_null())["train_type_name"].sort()
+    if unclear.len():
+        msg = f"what runs in place of a train here? {', '.join(unclear)}"
+        raise DataError(msg)
+    return found
 
 
-def causes(disruptions: pl.DataFrame) -> pl.DataFrame:
+def causes(disruptions: pl.DataFrame, known: pl.DataFrame | None = None) -> pl.DataFrame:
     """Every cause once, whether passengers were told it or it is only counted by.
 
     The source gives each disruption the group of its *statistical* cause. So the group of a
-    cause is read where it is the statistical one, and has to be the same each time.
+    cause is read where it is the statistical one, and has to be the same each time. Where it
+    never is, the group is the one we knew.
     """
-    known = (
+    if known is None:
+        known = pl.DataFrame(schema={"cause_name_nl": pl.String, "cause_group": pl.String})
+    before = known.select("cause_name_nl", before="cause_group")
+    groups = (
         disruptions.group_by(cause_name_nl="statistical_cause")
         .agg(pl.col("cause_group").drop_nulls().unique().sort())
         .with_columns(n=pl.col("cause_group").list.len())
     )
-    torn = known.filter(pl.col("n") > 1)
+    torn = groups.filter(pl.col("n") > 1)
     if torn.height:
         msg = f"these causes are in more than one group: {torn.rows()}"
         raise DataError(msg)
@@ -142,10 +164,16 @@ def causes(disruptions: pl.DataFrame) -> pl.DataFrame:
             ),
         ]
     ).unique("cause_name_nl", keep="last", maintain_order=True)
-    return english.join(known, on="cause_name_nl", how="left").select(
-        "cause_name_nl",
-        "cause_name",
-        cause_group=pl.col("cause_group").list.first().fill_null("unknown"),
+    return (
+        english.join(groups, on="cause_name_nl", how="left")
+        .join(before, on="cause_name_nl", how="left")
+        .select(
+            "cause_name_nl",
+            "cause_name",
+            cause_group=pl.coalesce(
+                pl.col("cause_group").list.first(), "before", pl.lit("unknown")
+            ),
+        )
     )
 
 

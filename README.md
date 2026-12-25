@@ -10,25 +10,35 @@ It is also a test. The tables are described with [varda](https://mluttikh.github
 we build this to find out how well that works for a real case. What we found is in
 [FINDINGS.md](FINDINGS.md).
 
-**Status:** early. It has the trains of October 2025, and the disruptions of that year.
+**Status:** early. It has the trains and disruptions of 2024 and 2025.
 
 ## Use it
 
 ```bash
-pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.1.0/dutch_rail_mart-0.1.0-py3-none-any.whl
+pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.2.0/dutch_rail_mart-0.2.0-py3-none-any.whl
 ```
 
 ```python
 import dutch_rail_mart as rail
 
-con = rail.connect()  # an Ibis connection, read-only
+con = rail.connect("2025-10")  # an Ibis connection
 stops = con.table("fct_train_stop", database="mart")
 stops.arrival_delay.mean().execute()
 ```
 
-The first `connect()` downloads 13 MB from [this project's releases](https://github.com/mluttikh/dutch-rail-mart/releases),
-checks that each file is the released one, and makes a database of 43 MB. `rail.folder()` says where.
-After that it needs no connection.
+Choose your months:
+
+| | |
+|---|---|
+| `rail.connect()` | the last month there is |
+| `rail.connect("2025-10")` | one month |
+| `rail.connect("2025")` | a year |
+| `rail.connect(["2024-12", "2025"])` | several |
+| `rail.months()` | says which months there are |
+
+A month is about 12 MB, and is downloaded once from
+[this project's releases](https://github.com/mluttikh/dutch-rail-mart/releases). Each file is checked to be the
+released one, and `rail.folder()` says where they are. After that you need no connection.
 
 `rail.sample()` in place of `rail.connect()` never needs one. It has the same tables, with the trains
 and disruptions of one ordinary day: Tuesday 28 October 2025.
@@ -38,8 +48,11 @@ signal failure lasts longer than a broken train, and which stations suffer most.
 
 ### Without Python
 
+`dutch-rail-mart get 2025` makes one DuckDB file of the months you name, for any tool that opens those.
+
 The [releases](https://github.com/mluttikh/dutch-rail-mart/releases) named `data-…` have the tables as
-Parquet files, for any tool that reads those.
+Parquet files: one for each month of a fact, and one for each dimension. The row numbers of a
+dimension never change, so months from different releases fit together, with the newest dimensions.
 
 ### Other months
 
@@ -50,10 +63,12 @@ dutch-rail-mart build 2025-09 2025-10     # writes dutch-rail.duckdb here
 ```
 
 ```python
-con = rail.connect("dutch-rail.duckdb")
+con = rail.connect(path="dutch-rail.duckdb")
 ```
 
-That needs the source's files, about 40 MB for a month. The site refuses downloads by Python at the
+The row numbers in it are its own, so don't mix it with the released files.
+
+That needs the source's files, about 40 MB for a month. The file of a whole year will do too. The site refuses downloads by Python at the
 moment, so the command lists the files to download in a browser, and the folder for each.
 
 ## What to know before you count
@@ -61,6 +76,8 @@ moment, so the command lists the files to download in a browser, and the folder 
 - **A delay of 0 can be a train that was early.** The source doesn't tell the two apart.
 - **A cancelled stop has no delay here.** The source writes 0, which would count as on time.
 - **Buses that replace a train are in it too.** Filter on `vehicle` in `dim_train_type`.
+- **One operator can have several names.** From December 2025 the source also writes *Blauwnet A* and
+  154 where it wrote *Blauwnet*. We keep what it writes, so check the names before you compare months.
 - **Times are Dutch local time,** so the night the clock goes back has one hour twice.
 - **A station's changes are dated to a list,** and there are only five, from 2017 to 2023.
 - **These aren't the official figures.** You choose what "late" means.
@@ -106,16 +123,17 @@ nobody edits that by hand. `source.py` reads the files and `transform.py` shapes
 
 ### Release it
 
-The tables come first, from a computer that has the source's files. A new model or new rows need a
-new tag, because a released file never changes:
+The tables come first, from a computer that has the source's files. This adds a month:
 
 ```bash
-dutch-rail-mart build 2025-10
-python scripts/make_release.py data-2025-10 dutch-rail.duckdb
+python scripts/make_release.py data-2026-01 ~/rail 2026-01
 ```
 
-That writes the files, the list with their fingerprints and the sample, and prints the command that
-releases the files. Then commit the list and the sample, and push a tag such as `v0.1.0`. The workflow
+It writes the month's files, and the dimensions that got new rows. What there was keeps its row numbers and
+its files, and a month that gives the same rows again changes nothing. A released file never changes, so
+each time has a new tag. A new model needs every month again, with `--fresh --sample`.
+
+The last line is the command that releases the files. Then commit the list, and push a tag such as `v0.2.0`. The workflow
 installs the package on empty computers, tries it there, and makes the release.
 
 ## The data

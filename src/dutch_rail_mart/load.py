@@ -32,14 +32,21 @@ class LoadError(Exception):
 
 
 def load(
-    con: duckdb.DuckDBPyConnection, metadata: sa.MetaData, frames: Mapping[str, pl.DataFrame]
+    con: duckdb.DuckDBPyConnection,
+    metadata: sa.MetaData,
+    frames: Mapping[str, pl.DataFrame],
+    known: Mapping[str, pl.DataFrame] | None = None,
 ) -> dict[str, int]:
     """Insert each frame into its table, and say how many rows each table got.
 
     A frame holds the table's columns by name. In place of a foreign key ``station_key`` it
     holds ``station``, with the natural key. A surrogate key may be left out: the rows are then
     numbered in the order of their natural key, so the same data gets the same keys.
+
+    ``known`` has the dimensions as they were. What is in them keeps its key, and stays if the
+    frame lacks it, so that the facts of an earlier load still point to the right rows.
     """
+    known = known or {}
     tables = {t.name: t for t in metadata.tables.values()}
     if set(frames) != set(tables):
         msg = f"these tables and frames don't match: {sorted(set(frames) ^ set(tables))}"
@@ -51,16 +58,16 @@ def load(
     counts = {}
     for name in TopologicalSorter(needs).static_order():
         table = tables[name]
-        frame = _numbered(table, frames[name])
+        frame = _numbered(table, frames[name], known.get(name))
         for column in _references(table):
             frame = _keyed(frame, table, column, tables, loaded)
         frame = _fitted(table, frame)
+        if table.info["role"] == "DIMENSION":
+            frame = loaded[name] = _kept(table, frame, known.get(name))
         con.register("frame", frame)
         con.execute(f'INSERT INTO "{table.schema}"."{name}" BY NAME SELECT * FROM frame')
         con.unregister("frame")
         counts[name] = frame.height
-        if table.info["role"] == "DIMENSION":
-            loaded[name] = frame
     return counts
 
 
@@ -72,13 +79,34 @@ def _references(table: sa.Table) -> list[sa.Column]:
     return [c for c in table.columns if "referenced_table" in c.info]
 
 
-def _numbered(table: sa.Table, frame: pl.DataFrame) -> pl.DataFrame:
-    """Give the rows a surrogate key, if the table has one that the frame leaves out."""
+def _numbered(table: sa.Table, frame: pl.DataFrame, known: pl.DataFrame | None) -> pl.DataFrame:
+    """Give the rows a surrogate key, if the table has one that the frame leaves out.
+
+    A row that is known keeps its key, and a new one gets the next that is free.
+    """
     for key in _with_role(table, "SURROGATE_KEY"):
-        if key not in frame.columns:
-            order = _with_role(table, "NATURAL_KEY") + _with_role(table, "VERSION_START")
-            frame = frame.sort(order).with_row_index(key, offset=1)
+        if key in frame.columns:
+            continue
+        order = _with_role(table, "NATURAL_KEY") + _with_role(table, "VERSION_START")
+        frame = frame.sort(order)
+        if known is None:
+            frame = frame.with_row_index(key, offset=1)
+            continue
+        frame = frame.join(known.select(*order, key), on=order, how="left", maintain_order="left")
+        last, new = known[key].max() or 0, pl.col(key).is_null()
+        frame = frame.with_columns(
+            pl.when(new).then(new.cast(pl.Int64).cum_sum() + last).otherwise(key).alias(key)
+        )
     return frame
+
+
+def _kept(table: sa.Table, frame: pl.DataFrame, known: pl.DataFrame | None) -> pl.DataFrame:
+    """Add the known rows that the frame lacks, and put all in the order of their key."""
+    key = [c.name for c in table.primary_key]
+    if known is not None:
+        lacking = _fitted(table, known.join(frame, on=key, how="anti"))
+        frame = pl.concat([frame, lacking])
+    return frame.sort(key)
 
 
 def _keyed(

@@ -127,6 +127,7 @@ class StationTypeCode(enum.StrEnum):
 
 class VehicleCode(enum.StrEnum):
     BUS = "BUS"
+    METRO = "METRO"
     TAXI = "TAXI"
     TRAIN = "TRAIN"
 

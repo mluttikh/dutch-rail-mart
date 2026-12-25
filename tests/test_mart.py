@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+import gzip
+import re
 import shutil
 import urllib.error
-import urllib.request
 from datetime import date, datetime
 from email.message import Message
 from pathlib import Path
@@ -19,6 +21,7 @@ from dutch_rail_mart.__main__ import main
 from dutch_rail_mart.build import empty as make_tables
 from dutch_rail_mart.load import LoadError, load
 from dutch_rail_mart.schema.tables import metadata
+from dutch_rail_mart.update import update
 
 DATA = Path(__file__).parent / "data"
 MONTH = ("2025-10",)
@@ -61,7 +64,7 @@ def change(file: Path, old: str, new: str) -> None:
 
 
 def test_ibis_opens_it(path: Path) -> None:
-    con = rail.connect(path)
+    con = rail.connect(path=path)
     assert set(con.list_tables(database="mart")) == {t.name for t in metadata.tables.values()}
     stops = con.table("fct_train_stop", database="mart")
     rows = pl.read_csv(DATA / "services/services-2025-10.csv.gz").height
@@ -231,51 +234,56 @@ def test_a_file_named_after_the_schema_is_refused(tmp_path: Path) -> None:
 
 
 @pytest.fixture
-def released(path: Path, tmp_path: Path, monkeypatch) -> release.Release:
+def released(path: Path, tmp_path: Path, monkeypatch) -> list[parquet.File]:
     """Release the small mart from a folder, to a computer that has nothing yet."""
-    there = tmp_path / "there"
+    there = tmp_path / "there" / "data-1"
     with duckdb.connect(str(path), read_only=True) as con:
-        files = parquet.write(con, metadata, there / "data-1", {"it's": "a test"})
-    made = release.Release("data-1", tuple(files))
-    monkeypatch.setattr(release, "BASE", there.as_uri())
+        made = [
+            parquet.write(con, t, there, tag="data-1", about={"it's": "a test"}, part=part)
+            for t in metadata.sorted_tables
+            for part in [None if t.info["role"] == "DIMENSION" else "2025-10"]
+        ]
+    monkeypatch.setattr(release, "BASE", (tmp_path / "there").as_uri())
     monkeypatch.setattr(release, "listed", lambda *_: made)
     monkeypatch.setattr(release, "folder", lambda: tmp_path / "here")
     return made
 
 
+def rows(con: duckdb.DuckDBPyConnection, table: str) -> list[tuple]:
+    return sorted(con.execute(f'SELECT * FROM mart."{table}"').fetchall(), key=str)
+
+
 def test_the_released_tables_are_the_built_ones(path: Path, released, tmp_path: Path) -> None:
-    con = rail.connect()
-    for table in metadata.tables.values():
-        assert con.table(table.name, database="mart").count().execute() > 0
-    con.disconnect()
-    made = tmp_path / "here" / "data-1.duckdb"
-    with duckdb.connect() as con:
-        con.execute(f"ATTACH '{path}' AS a (READ_ONLY); ATTACH '{made}' AS b (READ_ONLY)")
+    shown = rail.connect()
+    made = tmp_path / "made.duckdb"
+    assert main(["get", "2025", "--path", str(made)]) == 0
+    with duckdb.connect(str(path), read_only=True) as built, duckdb.connect(str(made)) as got:
         for table in metadata.tables.values():
-            one, two = (f'SELECT * FROM {db}.mart."{table.name}"' for db in "ab")
-            assert not con.execute(
-                f"({one} EXCEPT ALL {two}) UNION ALL ({two} EXCEPT ALL {one})"
+            expected = rows(built, table.name)
+            assert expected == rows(shown.con, table.name) == rows(got, table.name)
+        for con, kind in ((got, "tables"), (shown.con, "views")):
+            ((comments,),) = con.execute(
+                f"SELECT count(*) FROM duckdb_{kind}() WHERE schema_name = 'mart' AND comment <> ''"
             ).fetchall()
-        ((comments,),) = con.execute(
-            "SELECT count(*) FROM duckdb_tables() WHERE database_name = 'b' AND comment <> ''"
-        ).fetchall()
-        assert comments == len(metadata.tables)
+            assert comments == len(metadata.tables)
+    ((comment,),) = shown.con.execute(
+        "SELECT comment FROM duckdb_columns() "
+        "WHERE table_name = 'fct_train_stop' AND column_name = 'arrival_delay'"
+    ).fetchall()
+    assert "0 for a train that is early" in comment
 
 
 def test_it_downloads_once(released, monkeypatch, capsys) -> None:
-    assert main(["get"]) == 0
-    said = capsys.readouterr()
-    assert "downloading data-1" in said.err
+    rail.connect("2025-10")
+    assert "downloading" in capsys.readouterr().err
     monkeypatch.setattr("urllib.request.urlopen", None)
-    assert main(["get"]) == 0
-    again = capsys.readouterr()
-    assert again.out == said.out
-    assert not again.err
+    rail.connect("2025-10")
+    assert not capsys.readouterr().err
 
 
 def test_files_that_are_here_need_no_connection(released, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("urllib.request.urlopen", None)
-    assert release.database(tmp_path / "there" / "data-1").exists()
+    assert rail.connect(files=tmp_path / "there" / "data-1").list_tables(database="mart")
 
 
 def test_without_a_connection_it_says_what_works(released, monkeypatch, capsys) -> None:
@@ -287,12 +295,12 @@ def test_without_a_connection_it_says_what_works(released, monkeypatch, capsys) 
     said = capsys.readouterr().err
     assert "no route to host" in said
     assert "sample() works" in said
-    assert released.url(released.files[-1]) in said
+    assert all(release.url(f) in said for f in released)
 
 
 @pytest.mark.parametrize("how", ["cut short", "changed"])
 def test_a_file_that_is_not_the_released_one_is_refused(released, tmp_path: Path, how) -> None:
-    last = released.files[-1]
+    last = released[-1]
     file = tmp_path / "there" / "data-1" / last.name
     data = file.read_bytes()
     file.write_bytes(data[:-1] if how == "cut short" else data[:-1] + b"?")
@@ -300,17 +308,126 @@ def test_a_file_that_is_not_the_released_one_is_refused(released, tmp_path: Path
         rail.connect()
     here = tmp_path / "here"
     # What did arrive stays, for the next try.
-    assert {p.name for p in here.rglob("*") if p.is_file()} == {f.name for f in released.files[:-1]}
+    assert {p.name for p in here.rglob("*") if p.is_file()} == {f.name for f in released[:-1]}
     with pytest.raises(rail.FileError, match="isn't the file it should be"):
-        release.database(tmp_path / "there" / "data-1")
-    assert not list(here.glob("*.duckdb"))
+        rail.connect(files=tmp_path / "there" / "data-1")
     file.write_bytes(data)
-    rail.connect().disconnect()
+    rail.connect()
+
+
+def test_you_get_the_months_you_ask_for() -> None:
+    def names(want) -> list[str]:
+        return [f.name for f in release.select(files, want)]
+
+    files = [
+        parquet.File(f"{t}-{m}", t, m, "data-1", 1, 1, "")
+        for t in ("a", "b")
+        for m in ("2024-11", "2024-12", "2025-01", "2025-03")
+    ] + [parquet.File("dim", "dim", None, "data-1", 1, 1, "")]
+    assert names(None) == ["a-2025-03", "b-2025-03", "dim"]
+    assert names("2024") == ["a-2024-11", "a-2024-12", "b-2024-11", "b-2024-12", "dim"]
+    assert names(["2024-12", "2025"]) == [n for n in names(["2024", "2025"]) if "-11" not in n]
+    with pytest.raises(rail.MonthError, match=r"have 2024-11 to 2025-01, 2025-03$"):
+        names("2025-02")
+    with pytest.raises(rail.MonthError, match="isn't a month or a year"):
+        names("rail.duckdb")
+    with pytest.raises(rail.MonthError, match="at least one"):
+        names([])
+
+
+# --- a month more -----------------------------------------------------------
+
+
+@pytest.fixture
+def two(files: Path) -> Path:
+    """Give the source's files for two months in one file for the year. November is made up."""
+    october = files / "services/services-2025-10.csv.gz"
+    text = gzip.decompress(october.read_bytes()).decode()
+    head, *lines = text.splitlines()
+    november = [
+        re.sub(r"^(\d+)", r"9\1", line).replace("2025-10-", "2025-11-")
+        for line in lines
+        if "2025-10-31" not in line
+    ]
+    number = head.split(",").index("Stop:RDT-ID")
+    for i, line in enumerate(november):
+        cells = next(csv.reader([line]))
+        cells[number] = str(2_000_000_000 + i)
+        cells[2] = "Aardbeientrein" if cells[2] == "Sprinter" else cells[2]
+        november[i] = ",".join(f'"{c}"' if "," in c else c for c in cells)
+    year = "\n".join([head, *lines, *november]) + "\n"
+    (files / "services/services-2025.csv.gz").write_bytes(gzip.compress(year.encode()))
+    october.unlink()
+    return files
+
+
+def updated(months, files: Path, out: Path, old=None, tag="data-1") -> dict[parquet.File, Path]:
+    made = update(months, files, old=old or {}, out=out, tag=tag, about={"by": "test"})
+    paths = {f: out / f.name for f in made if f.tag == tag}
+    return {**paths, **{f: p for f, p in (old or {}).items() if f in made}}
+
+
+def test_a_month_more_leaves_what_there_is(two: Path, tmp_path: Path) -> None:
+    first = updated(["2025-10"], two, tmp_path / "1")
+    dims = {f: p for f, p in first.items() if f.part is None}
+    second = updated(["2025-11"], two, tmp_path / "2", dims, "data-2")
+    kinds = {
+        f.tag: dict(duckdb.execute(f"SELECT train_type_name, train_type_key FROM '{p}'").fetchall())
+        for f, p in [*first.items(), *second.items()]
+        if f.table == "dim_train_type"
+    }
+    # A in the alphabet, but it came last. So the stops of October still say what they said.
+    assert kinds["data-2"].pop("Aardbeientrein") == max(kinds["data-1"].values()) + 1
+    assert kinds["data-2"] == kinds["data-1"]
+    # The dimension without news stays the file that was released.
+    assert {f.tag for f in second if f.table == "dim_operator"} == {"data-1"}
+    # Together they are what two months at once give.
+    at_once = rail.build(["2025-10", "2025-11"], tmp_path / "both.duckdb", two)
+    question = (
+        "SELECT stop_number, station_code, station_name, train_type_name, operator_name, "
+        "arrival_delay FROM mart.fct_train_stop JOIN mart.dim_station USING (station_key) "
+        "JOIN mart.dim_train_type USING (train_type_key) "
+        "JOIN mart.dim_operator USING (operator_key) ORDER BY ALL"
+    )
+    facts = {f: p for f, p in first.items() if f.part}
+    with duckdb.connect() as con, duckdb.connect(str(at_once)) as both:
+        release.show(con, {**facts, **second})
+        assert con.execute(question).fetchall() == both.execute(question).fetchall()
+
+
+def test_the_same_month_again_changes_nothing(two: Path, tmp_path: Path) -> None:
+    first = updated(["2025-10", "2025-11"], two, tmp_path / "1")
+    old = {f: p for f, p in first.items() if f.part != "2025-11"}
+    again = update(["2025-10"], two, old=old, out=tmp_path / "2", tag="data-2", about={"by": "me"})
+    assert set(again) == set(old)
+    assert not list((tmp_path / "2").iterdir())
+
+
+def test_a_group_that_a_month_does_not_tell_stays_known(files: Path) -> None:
+    """A cause may only be told to passengers this year, and be counted by in another."""
+    told = source.read(MONTH, files).causes
+    known = transform.causes(told)
+    (cause,) = known.filter(pl.col("cause_group") != "unknown")["cause_name_nl"].head(1)
+    other = told.with_columns(
+        cause=pl.lit(cause), statistical_cause=pl.lit(None, pl.String), cause_group=pl.lit(None)
+    ).cast({"cause_group": pl.String})
+    group = pl.col("cause_name_nl") == cause
+    assert transform.causes(other).filter(group)["cause_group"].to_list() == ["unknown"]
+    (kept,) = known.filter(group)["cause_group"]
+    assert transform.causes(other, known).filter(group)["cause_group"].to_list() == [kept]
+
+
+def test_what_runs_in_place_of_a_train_must_be_known() -> None:
+    kinds = pl.DataFrame({"train_type": ["Metro ipv trein", "Stopbus ipv trein", "Stoomtrein"]})
+    found = dict(transform.train_types(kinds).iter_rows())
+    assert found == {"Metro ipv trein": "METRO", "Stopbus ipv trein": "BUS", "Stoomtrein": "TRAIN"}
+    with pytest.raises(rail.DataError, match="Boot ipv trein"):
+        transform.train_types(pl.DataFrame({"train_type": ["Boot ipv trein"]}))
 
 
 def test_a_file_says_whose_data_it_is() -> None:
     folder = Path(str(rail.__file__)).parent / "sample"
-    for file in release.listed("sample/files.json").files:
+    for file in release.listed(folder / "files.json"):
         found = duckdb.execute(
             "SELECT decode(key), decode(value) FROM parquet_kv_metadata(?)",
             [str(folder / file.name)],
@@ -319,24 +436,19 @@ def test_a_file_says_whose_data_it_is() -> None:
         assert "CC BY 4.0" in dict(found)["license"]
 
 
-def test_the_sample_is_one_whole_day_that_passes_every_check() -> None:
+def test_the_sample_is_one_whole_day_that_passes_every_check(empty) -> None:
     con = rail.sample()
     stops = con.table("fct_train_stop", database="mart")
     assert stops.service_date_key.nunique().execute() == 1
     assert stops.count().execute() > 60_000
-    count, broken = checks.run(con.con)
+    # In tables, for the check on the comments doesn't look at views.
+    folder = release.HERE / "sample"
+    parquet.fill(
+        empty, metadata, {f: folder / f.name for f in release.listed(folder / "files.json")}
+    )
+    count, broken = checks.run(empty)
     assert count > 40
     assert not broken
-
-
-def test_the_sample_is_a_part_of_the_release() -> None:
-    whole, part = release.listed(), release.listed("sample/files.json")
-    assert whole.tag == part.tag
-    of = {f.table: f for f in part.files}
-    assert set(of) == {f.table for f in whole.files} == {t.name for t in metadata.tables.values()}
-    for file in whole.files:
-        if file.table.startswith("dim_"):
-            assert of[file.table] == file
 
 
 # --- the loader -------------------------------------------------------------

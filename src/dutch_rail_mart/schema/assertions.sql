@@ -244,6 +244,7 @@ FROM "mart"."dim_train_type"
 WHERE "vehicle" IS NOT NULL
   AND "vehicle" NOT IN (
       'BUS',
+      'METRO',
       'TAXI',
       'TRAIN')
 GROUP BY "vehicle";

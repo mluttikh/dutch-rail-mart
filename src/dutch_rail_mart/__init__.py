@@ -10,20 +10,21 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import ibis
 
 from . import release
-from .build import BuildError, build, empty, folder
+from .build import BuildError, build, folder
 from .load import LoadError
 from .parquet import FileError
-from .release import DownloadError
+from .release import DownloadError, MonthError
 from .source import SourceError
 from .transform import DataError
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Iterable
 
     from ibis.backends.duckdb import Backend
 
@@ -33,35 +34,50 @@ __all__ = [
     "DownloadError",
     "FileError",
     "LoadError",
+    "MonthError",
     "SourceError",
     "build",
     "connect",
     "folder",
+    "months",
     "sample",
 ]
 
 
-def connect(path: Path | str | None = None, *, files: Path | None = None) -> Backend:
-    """Open the database with Ibis, read-only.
+def connect(
+    months: str | Iterable[str] | None = None,
+    *,
+    files: Path | str | None = None,
+    path: Path | str | None = None,
+) -> Backend:
+    """Open the tables with Ibis, for the months that you want.
 
-    Without a ``path`` that is the released one: every train of October 2025, and the
-    disruptions of that year. The first time, this downloads 13 MB into ``folder()`` and makes
-    the database there. ``files`` names a folder that has the release's files already.
+    ``months`` is a month as in ``"2025-10"``, a year as in ``"2025"``, or several of them.
+    Without it you get the last month there is. Each month is downloaded once, about 13 MB, and
+    kept in ``folder()``. ``files`` names another folder, which may have the files already.
 
-    ``path`` is a database that you built yourself, with ``build()``.
+    ``path`` opens a database that you made yourself instead, with ``build()`` or the command.
     """
-    if path is None:
-        path = release.database(files, say=lambda line: print(line, file=sys.stderr))
-    return ibis.duckdb.connect(path, read_only=True)
+    if path is not None:
+        return ibis.duckdb.connect(path, read_only=True)
+    chosen = release.select(release.listed(), months)
+    here = Path(files) if files else None
+    paths = release.fetch(chosen, here, say=lambda line: print(line, file=sys.stderr))
+    con = ibis.duckdb.connect()
+    release.show(con.con, paths)
+    return con
+
+
+def months() -> list[str]:
+    """List the months that ``connect()`` can open."""
+    return release.months(release.listed())
 
 
 def sample() -> Backend:
     """Open one ordinary day, Tuesday 28 October 2025, without a connection to the internet.
 
-    It has the tables of the whole, with the same keys. It is in memory, so whatever you change
-    is gone afterwards.
+    It has the tables of the whole, with the same keys.
     """
     con = ibis.duckdb.connect()
-    empty(con.con)
     release.sample(con.con)
     return con

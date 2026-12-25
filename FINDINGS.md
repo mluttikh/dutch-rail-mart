@@ -26,6 +26,9 @@ this package isn't finished until it is written down here.
 | V17 | A fair proposal can be wrong: `service_number` got *Train number*, because the vocabulary had "service number" as another name for it. In this data it is the source's own number for one train on one day | Kept our own meaning, and had the name taken out of the vocabulary | Nothing: the reason with the proposal shows it |
 | V18 | To ship the tables as files, we wrote a third file that knows nothing but `tables.py`: `parquet.py` | Beside `load.py` and `checks.py` | The same as V3 and V4: one small module that fills, checks, writes and reads any mart |
 | V19 | Whose data it is, and under which license, has no place in the model. The website names the source only because we put it in the description, and the license is nowhere on it | Wrote it in the README, in each file and in the release's notes | A source and a license in `varda.yaml`, shown on the website and in `bindings.json` |
+| V20 | We wrote `geo:lat` for a latitude. varda knows `geo` as GeoSPARQL, which has no `lat`, and `varda check --strict` was silent. We saw it in a comment in the database, one release later | `schema:latitude` | Say when a standard vocabulary has no such term. It has their names and addresses, not their terms |
+| V21 | A mart grows, and nothing in the model says how a dimension keeps its keys. Our loader numbered the rows anew each time, so a file from last month would have pointed to the wrong stations, without a message | `load(known=)`: what is known keeps its key, and new rows get the next | The same as V3: the module that fills a mart has to do this |
+| V22 | A fact is one table in the model and a file for each month outside it. Views over the files work, and the comments fit on them. Only the primary keys are gone. varda's check on the comments finds none, because it only looks at tables | `parquet.show`, and the checks run on tables | The same as V18, and look at views too |
 
 ## The data
 
@@ -37,10 +40,13 @@ this package isn't finished until it is written down here.
 | D4 | The group of a cause is that of the *statistical* cause, not of the one passengers were told | Two roles for one dimension |
 | D5 | Two English causes each stand for more than one Dutch cause | Dutch is the key |
 | D6 | In the list of 2017, 12 stations have a coordinate without its decimal point | Taken from the next list |
-| D7 | Seven German stations are in no list | Named after their stops |
+| D7 | 24 stations are in no list. Most are German, and a few are metro or bus stops | Named after their stops |
 | D8 | Three codes, all in Italy, moved to another station: `ALESS` was Alessandria and is Bologna Centrale | Nothing yet. They look like one station with a new name |
-| D9 | Before 2023 there are only files for a whole year | Not supported yet |
-| D10 | The site refuses downloads by Python | The message names the files to download by hand. Our own release will have them |
+| D9 | Before 2023 there are only files for a whole year | A year file will do for any of its months. For October 2025 both give the same rows |
+| D10 | The site refuses downloads by Python | The message names the files to download by hand. Our own release has them |
+| D11 | From December 2025 one operator has several names. *Blauwnet* is also *Blauwnet A*, *Blauwnet K*, 154 and 155; *DB* is also *Deutsche B*. The numbers look like codes of the operators | Kept as written. A table of names needs somebody who knows them |
+| D12 | *Metro ipv trein* is a kind of train in the files. We took all that isn't a bus or taxi for a train, so a metro would have counted as one | A term and a code for metro. The build stops at anything else that runs "ipv trein", in place of a train |
+| D13 | A year file isn't in the order of the days: some rows of January come much later | Each month is read from the whole file |
 
 D1 matters most. With cancelled trains and buses counted as on time, 11.7% of the arrivals in Breda
 were late. Without them it is 13.4%. **No check of the model could have told us.**

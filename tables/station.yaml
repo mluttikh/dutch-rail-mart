@@ -20,8 +20,8 @@ attributes:
     required: false
     description: "The country as on a car's number plate, as in NL, D or B."
     means: {nothing: external}
-  latitude: {type: "decimal(9,6)", required: false, minimum: -90, maximum: 90, means: geo:lat}
-  longitude: {type: "decimal(9,6)", required: false, minimum: -180, maximum: 180, means: geo:long}
+  latitude: {type: "decimal(9,6)", required: false, minimum: -90, maximum: 90, means: schema:latitude}
+  longitude: {type: "decimal(9,6)", required: false, minimum: -180, maximum: 180, means: schema:longitude}
   valid_from:
     description: >-
       Start of this version's period, inclusive. The first version starts in 1900, because

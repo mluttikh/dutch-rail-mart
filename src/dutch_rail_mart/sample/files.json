@@ -1,61 +1,10 @@
-{
-  "tag": "data-2025-10",
-  "files": [
-    {
-      "name": "dim_cause.parquet",
-      "table": "dim_cause",
-      "rows": 64,
-      "size": 2725,
-      "sha256": "b39d04c12d309cbfa89e3461c87ad74e4b449e22667639c1d178650fa4176f19"
-    },
-    {
-      "name": "dim_date.parquet",
-      "table": "dim_date",
-      "rows": 365,
-      "size": 2397,
-      "sha256": "aae89bc597fd343eae9dfb59716095cd6d51bed336e01033c3d48680895587ef"
-    },
-    {
-      "name": "dim_operator.parquet",
-      "table": "dim_operator",
-      "rows": 14,
-      "size": 762,
-      "sha256": "8bb9323583ac52710ae08cd918f8c22c21758ea84d44d20fd199317d63b22981"
-    },
-    {
-      "name": "dim_station.parquet",
-      "table": "dim_station",
-      "rows": 724,
-      "size": 15348,
-      "sha256": "06c1299cc82f714b3f7b30d15f1477d29005689c47a625f19bd343f4eb4a62c5"
-    },
-    {
-      "name": "dim_train_type.parquet",
-      "table": "dim_train_type",
-      "rows": 16,
-      "size": 1068,
-      "sha256": "bcd69356f42c4b817fdb2a78565ffa087b5e5a7a10bf20335e2bb35afa93205a"
-    },
-    {
-      "name": "fct_disruption.parquet",
-      "table": "fct_disruption",
-      "rows": 21,
-      "size": 2314,
-      "sha256": "f6717e235f9857e7f41324757393a0bff2e12283131b74d4b6a3b449f43595b9"
-    },
-    {
-      "name": "fct_disruption_station.parquet",
-      "table": "fct_disruption_station",
-      "rows": 96,
-      "size": 1116,
-      "sha256": "759399dc9df1ad7ba342089a7a7224d947859c6101600be12eebe84e419da3e5"
-    },
-    {
-      "name": "fct_train_stop.parquet",
-      "table": "fct_train_stop",
-      "rows": 65685,
-      "size": 433852,
-      "sha256": "6755fad2b5cbf3f7eafbac6bea2982ce4466f6608d5f23db692e0e74d92773c7"
-    }
-  ]
-}
+[
+  {"name": "dim_cause.parquet", "table": "dim_cause", "part": null, "tag": "data-2025-12", "rows": 76, "size": 2981, "sha256": "86dd22b11e4c0642f96909812070fbfff101d791537cc999f1d345102f370563"},
+  {"name": "dim_date.parquet", "table": "dim_date", "part": null, "tag": "data-2025-12", "rows": 731, "size": 3121, "sha256": "77f21e8d923eac54ff6a2744af017627b39e1bbf3f27864bc2c2b6c418c46313"},
+  {"name": "dim_operator.parquet", "table": "dim_operator", "part": null, "tag": "data-2025-12", "rows": 36, "size": 910, "sha256": "bdab3c8908fe9a0090c3ab08c906c4236930a43ebd5d27fd1c88b12b041b61d5"},
+  {"name": "dim_station.parquet", "table": "dim_station", "part": null, "tag": "data-2025-12", "rows": 741, "size": 15509, "sha256": "c4e548b665db7d1e242c96e0ca40c0f3c23124711f5d6219c0bfce74b5ce1497"},
+  {"name": "dim_train_type.parquet", "table": "dim_train_type", "part": null, "tag": "data-2025-12", "rows": 25, "size": 1171, "sha256": "4740337caa6039ef475e5b0f7343bdaa139b4d9e674602daf2ca08a7781d7402"},
+  {"name": "fct_disruption-2025-10-28.parquet", "table": "fct_disruption", "part": "2025-10-28", "tag": "data-2025-12", "rows": 21, "size": 2316, "sha256": "5e6c3d54a48cc3ca26976936518ee9956daa487258418c8d7077f31f1bd7d2d8"},
+  {"name": "fct_disruption_station-2025-10-28.parquet", "table": "fct_disruption_station", "part": "2025-10-28", "tag": "data-2025-12", "rows": 96, "size": 1115, "sha256": "01e71a540d13b44f20ac849cf4bee586bca2b4d1c9ad413f305dc6b691a60a9e"},
+  {"name": "fct_train_stop-2025-10-28.parquet", "table": "fct_train_stop", "part": "2025-10-28", "tag": "data-2025-12", "rows": 65685, "size": 433827, "sha256": "5dcc43df97024c0fde19ceb7852cafbc15e2e09f6f1e20e6850134cc95b2c632"}
+]
