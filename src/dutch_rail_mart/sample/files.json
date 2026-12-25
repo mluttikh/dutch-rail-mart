@@ -1,0 +1,61 @@
+{
+  "tag": "data-2025-10",
+  "files": [
+    {
+      "name": "dim_cause.parquet",
+      "table": "dim_cause",
+      "rows": 64,
+      "size": 2725,
+      "sha256": "b39d04c12d309cbfa89e3461c87ad74e4b449e22667639c1d178650fa4176f19"
+    },
+    {
+      "name": "dim_date.parquet",
+      "table": "dim_date",
+      "rows": 365,
+      "size": 2397,
+      "sha256": "aae89bc597fd343eae9dfb59716095cd6d51bed336e01033c3d48680895587ef"
+    },
+    {
+      "name": "dim_operator.parquet",
+      "table": "dim_operator",
+      "rows": 14,
+      "size": 762,
+      "sha256": "8bb9323583ac52710ae08cd918f8c22c21758ea84d44d20fd199317d63b22981"
+    },
+    {
+      "name": "dim_station.parquet",
+      "table": "dim_station",
+      "rows": 724,
+      "size": 15348,
+      "sha256": "06c1299cc82f714b3f7b30d15f1477d29005689c47a625f19bd343f4eb4a62c5"
+    },
+    {
+      "name": "dim_train_type.parquet",
+      "table": "dim_train_type",
+      "rows": 16,
+      "size": 1068,
+      "sha256": "bcd69356f42c4b817fdb2a78565ffa087b5e5a7a10bf20335e2bb35afa93205a"
+    },
+    {
+      "name": "fct_disruption.parquet",
+      "table": "fct_disruption",
+      "rows": 21,
+      "size": 2314,
+      "sha256": "f6717e235f9857e7f41324757393a0bff2e12283131b74d4b6a3b449f43595b9"
+    },
+    {
+      "name": "fct_disruption_station.parquet",
+      "table": "fct_disruption_station",
+      "rows": 96,
+      "size": 1116,
+      "sha256": "759399dc9df1ad7ba342089a7a7224d947859c6101600be12eebe84e419da3e5"
+    },
+    {
+      "name": "fct_train_stop.parquet",
+      "table": "fct_train_stop",
+      "rows": 65685,
+      "size": 433852,
+      "sha256": "6755fad2b5cbf3f7eafbac6bea2982ce4466f6608d5f23db692e0e74d92773c7"
+    }
+  ]
+}

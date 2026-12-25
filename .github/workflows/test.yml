@@ -29,4 +29,23 @@ jobs:
       - run: pytest
       # The generated files are what the model makes now.
       - run: varda generate --out build && git diff --exit-code
-      - run: python -m pip wheel . --no-deps -w dist
+
+  # What somebody gets who installs it: without the repository, and without a download.
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip wheel . --no-deps -w "$RUNNER_TEMP/dist"
+      - run: python -m pip install "$RUNNER_TEMP"/dist/*.whl
+      - run: cp examples/questions.py "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python questions.py --sample

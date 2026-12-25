@@ -24,6 +24,8 @@ this package isn't finished until it is written down here.
 | V15 | A code list that is already there can't take its terms over: "there already is a code list" | Moved it away and made it again | The message in [#122](https://github.com/mluttikh/varda/pull/122) says how: `--name` with the list's name |
 | V16 | Pinning a digest made on this computer replaced the one of release 0.1.0, because both say 0.1.0 | Pulled the release again | Notice that the same version has other content |
 | V17 | A fair proposal can be wrong: `service_number` got *Train number*, because the vocabulary had "service number" as another name for it. In this data it is the source's own number for one train on one day | Kept our own meaning, and had the name taken out of the vocabulary | Nothing: the reason with the proposal shows it |
+| V18 | To ship the tables as files, we wrote a third file that knows nothing but `tables.py`: `parquet.py` | Beside `load.py` and `checks.py` | The same as V3 and V4: one small module that fills, checks, writes and reads any mart |
+| V19 | Whose data it is, and under which license, has no place in the model. The website names the source only because we put it in the description, and the license is nowhere on it | Wrote it in the README, in each file and in the release's notes | A source and a license in `varda.yaml`, shown on the website and in `bindings.json` |
 
 ## The data
 

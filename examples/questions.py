@@ -1,6 +1,7 @@
 """The four questions this mart was made for, asked with Ibis.
 
-    python examples/questions.py
+    python examples/questions.py            # October 2025; downloads 13 MB the first time
+    python examples/questions.py --sample   # one day, from the package itself
 
 "Late" is five minutes or more here. The operators and the government each have a definition of
 their own, so these figures aren't the official ones.
@@ -9,7 +10,6 @@ their own, so these figures aren't the official ones.
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import ibis
 from ibis import _
@@ -17,6 +17,9 @@ from ibis import _
 import dutch_rail_mart as rail
 
 LATE = 5
+
+#: So many of the busiest stations count as large.
+LARGE = 50
 
 
 def tables(con):
@@ -44,7 +47,8 @@ def where_are_trains_late(con):
         .filter(_.country_code == "NL")
         .group_by(_.station_name)
         .agg(arrivals=_.count(), late=(_.arrival_delay >= LATE).mean())
-        .filter(_.arrivals >= 5000)  # noqa: PLR2004
+        .order_by(ibis.desc("arrivals"), "station_name")
+        .limit(LARGE)
         .order_by(ibis.desc("late"), "station_name")
         .limit(10)
     )
@@ -102,7 +106,7 @@ QUESTIONS = (
 
 def main() -> None:
     """Print each question with its answer."""
-    con = rail.connect(Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+    con = rail.sample() if "--sample" in sys.argv else rail.connect()
     for question in QUESTIONS:
         print(question.__name__.replace("_", " ").capitalize() + "?")
         print(question(con).to_polars())

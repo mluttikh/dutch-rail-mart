@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import urllib.error
+import urllib.request
 from datetime import date, datetime
 from email.message import Message
 from pathlib import Path
@@ -13,8 +14,9 @@ import polars as pl
 import pytest
 
 import dutch_rail_mart as rail
-from dutch_rail_mart import checks, source, transform
+from dutch_rail_mart import checks, parquet, release, source, transform
 from dutch_rail_mart.__main__ import main
+from dutch_rail_mart.build import empty as make_tables
 from dutch_rail_mart.load import LoadError, load
 from dutch_rail_mart.schema.tables import metadata
 
@@ -48,8 +50,7 @@ def frames() -> dict[str, pl.DataFrame]:
 def empty():
     """Give the mart's tables with nothing in them."""
     with duckdb.connect() as con:
-        con.execute(checks.sql("mart.sql"))
-        con.execute(checks.sql("comments.sql"))
+        make_tables(con)
         yield con
 
 
@@ -164,7 +165,7 @@ def test_a_renamed_column_is_named(files: Path, tmp_path: Path) -> None:
     ],
 )
 def test_a_month_that_cannot_be_is_refused_before_any_download(month, said, capsys) -> None:
-    assert main([month]) == 1
+    assert main(["build", month]) == 1
     assert said in capsys.readouterr().err
 
 
@@ -214,16 +215,128 @@ def test_what_the_model_refuses_leaves_the_old_database(
     before = target.read_bytes()
     for name in ("2022-01", "2023-09"):
         change(files / f"stations/stations-{name}.csv", ",megastation,", ",gigastation,")
-    assert main(["2025-10", "--path", str(target), "--files", str(files)]) == 1
+    assert main(["build", "2025-10", "--path", str(target), "--files", str(files)]) == 1
     said = capsys.readouterr().err
     assert "dim_station: station_type holds a code of StationTypeCode: ('gigastation'" in said
     assert target.read_bytes() == before
-    assert not list(tmp_path.glob("*.new"))
+    assert {p.name for p in tmp_path.iterdir()} == {"files", "rail.duckdb"}
 
 
 def test_a_file_named_after_the_schema_is_refused(tmp_path: Path) -> None:
     with pytest.raises(rail.BuildError, match="call the file something else"):
         rail.build(MONTH, tmp_path / "mart.duckdb", DATA)
+
+
+# --- the released tables ----------------------------------------------------
+
+
+@pytest.fixture
+def released(path: Path, tmp_path: Path, monkeypatch) -> release.Release:
+    """Release the small mart from a folder, to a computer that has nothing yet."""
+    there = tmp_path / "there"
+    with duckdb.connect(str(path), read_only=True) as con:
+        files = parquet.write(con, metadata, there / "data-1", {"it's": "a test"})
+    made = release.Release("data-1", tuple(files))
+    monkeypatch.setattr(release, "BASE", there.as_uri())
+    monkeypatch.setattr(release, "listed", lambda *_: made)
+    monkeypatch.setattr(release, "folder", lambda: tmp_path / "here")
+    return made
+
+
+def test_the_released_tables_are_the_built_ones(path: Path, released, tmp_path: Path) -> None:
+    con = rail.connect()
+    for table in metadata.tables.values():
+        assert con.table(table.name, database="mart").count().execute() > 0
+    con.disconnect()
+    made = tmp_path / "here" / "data-1.duckdb"
+    with duckdb.connect() as con:
+        con.execute(f"ATTACH '{path}' AS a (READ_ONLY); ATTACH '{made}' AS b (READ_ONLY)")
+        for table in metadata.tables.values():
+            one, two = (f'SELECT * FROM {db}.mart."{table.name}"' for db in "ab")
+            assert not con.execute(
+                f"({one} EXCEPT ALL {two}) UNION ALL ({two} EXCEPT ALL {one})"
+            ).fetchall()
+        ((comments,),) = con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE database_name = 'b' AND comment <> ''"
+        ).fetchall()
+        assert comments == len(metadata.tables)
+
+
+def test_it_downloads_once(released, monkeypatch, capsys) -> None:
+    assert main(["get"]) == 0
+    said = capsys.readouterr()
+    assert "downloading data-1" in said.err
+    monkeypatch.setattr("urllib.request.urlopen", None)
+    assert main(["get"]) == 0
+    again = capsys.readouterr()
+    assert again.out == said.out
+    assert not again.err
+
+
+def test_files_that_are_here_need_no_connection(released, tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("urllib.request.urlopen", None)
+    assert release.database(tmp_path / "there" / "data-1").exists()
+
+
+def test_without_a_connection_it_says_what_works(released, monkeypatch, capsys) -> None:
+    def refuse(url: str, timeout: int):
+        raise urllib.error.URLError("no route to host")
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
+    assert main(["get"]) == 1
+    said = capsys.readouterr().err
+    assert "no route to host" in said
+    assert "sample() works" in said
+    assert released.url(released.files[-1]) in said
+
+
+@pytest.mark.parametrize("how", ["cut short", "changed"])
+def test_a_file_that_is_not_the_released_one_is_refused(released, tmp_path: Path, how) -> None:
+    last = released.files[-1]
+    file = tmp_path / "there" / "data-1" / last.name
+    data = file.read_bytes()
+    file.write_bytes(data[:-1] if how == "cut short" else data[:-1] + b"?")
+    with pytest.raises(rail.DownloadError, match="didn't arrive as it was released"):
+        rail.connect()
+    here = tmp_path / "here"
+    # What did arrive stays, for the next try.
+    assert {p.name for p in here.rglob("*") if p.is_file()} == {f.name for f in released.files[:-1]}
+    with pytest.raises(rail.FileError, match="isn't the file it should be"):
+        release.database(tmp_path / "there" / "data-1")
+    assert not list(here.glob("*.duckdb"))
+    file.write_bytes(data)
+    rail.connect().disconnect()
+
+
+def test_a_file_says_whose_data_it_is() -> None:
+    folder = Path(str(rail.__file__)).parent / "sample"
+    for file in release.listed("sample/files.json").files:
+        found = duckdb.execute(
+            "SELECT decode(key), decode(value) FROM parquet_kv_metadata(?)",
+            [str(folder / file.name)],
+        ).fetchall()
+        assert "Rijden de Treinen" in dict(found)["source"]
+        assert "CC BY 4.0" in dict(found)["license"]
+
+
+def test_the_sample_is_one_whole_day_that_passes_every_check() -> None:
+    con = rail.sample()
+    stops = con.table("fct_train_stop", database="mart")
+    assert stops.service_date_key.nunique().execute() == 1
+    assert stops.count().execute() > 60_000
+    count, broken = checks.run(con.con)
+    assert count > 40
+    assert not broken
+
+
+def test_the_sample_is_a_part_of_the_release() -> None:
+    whole, part = release.listed(), release.listed("sample/files.json")
+    assert whole.tag == part.tag
+    of = {f.table: f for f in part.files}
+    assert set(of) == {f.table for f in whole.files} == {t.name for t in metadata.tables.values()}
+    for file in whole.files:
+        if file.table.startswith("dim_"):
+            assert of[file.table] == file
 
 
 # --- the loader -------------------------------------------------------------

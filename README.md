@@ -10,9 +10,13 @@ It is also a test. The tables are described with [varda](https://mluttikh.github
 we build this to find out how well that works for a real case. What we found is in
 [FINDINGS.md](FINDINGS.md).
 
-**Status:** early. One or more months from 2023 on, built on your own computer.
+**Status:** early. It has the trains of October 2025, and the disruptions of that year.
 
 ## Use it
+
+```bash
+pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.1.0/dutch_rail_mart-0.1.0-py3-none-any.whl
+```
 
 ```python
 import dutch_rail_mart as rail
@@ -22,17 +26,35 @@ stops = con.table("fct_train_stop", database="mart")
 stops.arrival_delay.mean().execute()
 ```
 
-The first `connect()` builds the database for October 2025. For other months, build it yourself:
+The first `connect()` downloads 13 MB from [this project's releases](https://github.com/mluttikh/dutch-rail-mart/releases),
+checks that each file is the released one, and makes a database of 43 MB. `rail.folder()` says where.
+After that it needs no connection.
+
+`rail.sample()` in place of `rail.connect()` never needs one. It has the same tables, with the trains
+and disruptions of one ordinary day: Tuesday 28 October 2025.
+
+[`examples/questions.py`](examples/questions.py) asks where trains are late, on which days, whether a
+signal failure lasts longer than a broken train, and which stations suffer most.
+
+### Without Python
+
+The [releases](https://github.com/mluttikh/dutch-rail-mart/releases) named `data-…` have the tables as
+Parquet files, for any tool that reads those.
+
+### Other months
+
+Build them yourself, from January 2023 on:
 
 ```bash
-dutch-rail-mart 2025-09 2025-10
+dutch-rail-mart build 2025-09 2025-10     # writes dutch-rail.duckdb here
+```
+
+```python
+con = rail.connect("dutch-rail.duckdb")
 ```
 
 That needs the source's files, about 40 MB for a month. The site refuses downloads by Python at the
 moment, so the command lists the files to download in a browser, and the folder for each.
-
-[`examples/questions.py`](examples/questions.py) asks where trains are late, on which days, whether a
-signal failure lasts longer than a broken train, and which stations suffer most.
 
 ## What to know before you count
 
@@ -79,8 +101,22 @@ pytest
 ```
 
 `tables/` and `codes/` hold the model. varda writes everything in `src/dutch_rail_mart/schema`, so
-nobody edits that by hand. `source.py` reads the files, `transform.py` shapes them, and `load.py` and
-`checks.py` work for any mart that varda describes.
+nobody edits that by hand. `source.py` reads the files and `transform.py` shapes them. `load.py`,
+`checks.py` and `parquet.py` work for any mart that varda describes.
+
+### Release it
+
+The tables come first, from a computer that has the source's files. A new model or new rows need a
+new tag, because a released file never changes:
+
+```bash
+dutch-rail-mart build 2025-10
+python scripts/make_release.py data-2025-10 dutch-rail.duckdb
+```
+
+That writes the files, the list with their fingerprints and the sample, and prints the command that
+releases the files. Then commit the list and the sample, and push a tag such as `v0.1.0`. The workflow
+installs the package on empty computers, tries it there, and makes the release.
 
 ## The data
 
