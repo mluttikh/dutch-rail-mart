@@ -28,8 +28,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.12",
     "ty",
-    # The generated checks need what comes after varda 0.6.0.
-    "varda @ git+https://github.com/mluttikh/varda",
+    "varda~=0.6.1",
 ]
 
 [tool.hatch.build.targets.wheel]

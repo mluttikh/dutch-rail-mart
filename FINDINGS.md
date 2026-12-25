@@ -18,11 +18,12 @@ this package isn't finished until it is written down here.
 | V9 | The website doesn't say how to get the data | The README | A place for it on the home page |
 | V10 | `varda init` can't know that the output belongs in a package, so we wrote six lines of `output:` | Six lines | One setting for the folder of all generated files |
 | V11 | With `bindings` moved by `output:`, the workflow that varda made publishes a website without `bindings.json`, and says nothing. termloom then can't find the tables | Didn't move it | Write it to `--out` as well, or stop with a message |
-| V12 | `varda bind suggest` found nothing for `arrival_delay` and `train_number`, though the vocabulary has *Arrival delay* and *Train number*. For a column it only looks at properties, and this vocabulary has terms | Wrote them by hand | Look at terms too, as it does for a table |
-| V13 | One term can't have two code lists. The causes and their nine groups are codes of terms below *Cause*, in two systems | Wrote the second list by hand | A list for each system |
-| V14 | With codes in two systems, the message explains a setting and not the option `--system` | Read the documentation | Name the option |
-| V15 | A code list that is already there can't take its terms over: "there already is a code list" | Moved it away and made it again | Offer to add the terms |
+| V12 | `varda bind suggest` found nothing for `arrival_delay` and `train_number`, though the vocabulary has *Arrival delay* and *Train number*. For a column it only looks at properties, and this vocabulary has terms | Wrote them by hand | Fixed in [#122](https://github.com/mluttikh/varda/pull/122). It now proposes 15 of our 29 columns' meanings as we wrote them; that was 3 |
+| V13 | One term can't have two code lists. The causes and their nine groups are codes of terms below *Cause*, in two systems | Wrote the second list by hand, until varda 0.6.1 could make it | Fixed in [#122](https://github.com/mluttikh/varda/pull/122) |
+| V14 | With codes in two systems, the message explains a setting and not the option `--system` | Read the documentation | Fixed in [#122](https://github.com/mluttikh/varda/pull/122) |
+| V15 | A code list that is already there can't take its terms over: "there already is a code list" | Moved it away and made it again | The message in [#122](https://github.com/mluttikh/varda/pull/122) says how: `--name` with the list's name |
 | V16 | Pinning a digest made on this computer replaced the one of release 0.1.0, because both say 0.1.0 | Pulled the release again | Notice that the same version has other content |
+| V17 | A fair proposal can be wrong: `service_number` got *Train number*, because the vocabulary had "service number" as another name for it. In this data it is the source's own number for one train on one day | Kept our own meaning, and had the name taken out of the vocabulary | Nothing: the reason with the proposal shows it |
 
 ## The data
 

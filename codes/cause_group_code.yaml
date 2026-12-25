@@ -1,11 +1,13 @@
 codes: CauseGroupCode
 description: The groups that the source puts causes in.
-means: {narrow: rail:cause}
+means: rail:cause
 values:
   accidents: {title: Accident cause, means: rail:accident-cause}
   engineering work: {title: Works cause, means: rail:works-cause}
   external: {title: External cause, means: rail:external-cause}
-  infrastructure: {title: Infrastructure cause, means: rail:infrastructure-cause}
+  infrastructure:
+    title: Infrastructure cause
+    means: rail:infrastructure-cause
   logistical: {title: Logistical cause, means: rail:logistical-cause}
   rolling stock: {title: Rolling stock cause, means: rail:rolling-stock-cause}
   staff: {title: Staff cause, means: rail:staff-cause}
