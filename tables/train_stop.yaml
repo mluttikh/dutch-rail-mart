@@ -3,6 +3,10 @@ description: A stop in a train's timetable, with what became of it.
 fact_type: transaction
 grain: one row per station where a train service was planned to stop
 grain_columns: [stop_number]
+alternate_keys:
+  by_train_and_station:
+    columns: [service_number, station]
+    description: A train stops at a station once.
 means: rail:stop
 dimensions:
   service_date:

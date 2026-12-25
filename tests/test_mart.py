@@ -92,14 +92,6 @@ def test_the_night_the_clock_goes_back_is_in_local_time(ask) -> None:
     assert n > 0
 
 
-def test_a_train_stops_once_at_a_station(ask) -> None:
-    """The model has no way to say that a fact has a second key, so this says it."""
-    assert not ask(
-        "SELECT service_number FROM mart.fct_train_stop "
-        "GROUP BY service_number, station_key HAVING count(*) > 1"
-    )
-
-
 def test_a_station_keeps_its_old_name(ask) -> None:
     assert ask(
         "SELECT station_name, valid_from, valid_to, is_current FROM mart.dim_station "
@@ -665,7 +657,6 @@ def test_a_fact_gets_the_version_of_its_own_day(frames, empty) -> None:
             "dim_station has no row for station 'XYZ' (1 in all)",
         ),
         ("dim_operator", {"color": pl.lit("red")}, "has extra ['color'] and lacks []"),
-        ("dim_operator", {"operator_name": pl.lit("N" * 61)}, "is longer than 60"),
     ],
 )
 def test_a_frame_that_does_not_fit_says_why(frames, empty, table, changed, said) -> None:

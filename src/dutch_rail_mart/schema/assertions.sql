@@ -132,6 +132,12 @@ WHERE "cause_group" IS NOT NULL
       'weather')
 GROUP BY "cause_group";
 
+-- dim_cause: cause_name has at most 120 characters
+SELECT "cause_name", length("cause_name") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_cause"
+WHERE length("cause_name") > 120
+GROUP BY "cause_name";
+
 -- dim_date: PRIMARY KEY ("date_key")
 SELECT "date_key", count(*) AS "row_count"
 FROM "mart"."dim_date"
@@ -151,6 +157,18 @@ FROM "mart"."dim_date"
 WHERE "calendar_date" IS NOT NULL
 GROUP BY "calendar_date"
 HAVING count(*) > 1;
+
+-- dim_date: calendar_month has at most 7 characters
+SELECT "calendar_month", length("calendar_month") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_date"
+WHERE length("calendar_month") > 7
+GROUP BY "calendar_month";
+
+-- dim_date: day_of_week has at most 9 characters
+SELECT "day_of_week", length("day_of_week") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_date"
+WHERE length("day_of_week") > 9
+GROUP BY "day_of_week";
 
 -- dim_operator: PRIMARY KEY ("operator_key")
 SELECT "operator_key", count(*) AS "row_count"
@@ -196,6 +214,12 @@ WHERE "operator_group" IS NOT NULL
       'VIAS',
       'ZLSM')
 GROUP BY "operator_group";
+
+-- dim_operator: operator_name has at most 60 characters
+SELECT "operator_name", length("operator_name") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_operator"
+WHERE length("operator_name") > 60
+GROUP BY "operator_name";
 
 -- dim_station: PRIMARY KEY ("station_key")
 SELECT "station_key", count(*) AS "row_count"
@@ -249,6 +273,24 @@ WHERE "longitude" IS NOT NULL
   AND NOT ("longitude" BETWEEN -180 AND 180)
 HAVING count(*) > 0;
 
+-- dim_station: station_code has at most 8 characters
+SELECT "station_code", length("station_code") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_station"
+WHERE length("station_code") > 8
+GROUP BY "station_code";
+
+-- dim_station: station_name has at most 60 characters
+SELECT "station_name", length("station_name") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_station"
+WHERE length("station_name") > 60
+GROUP BY "station_name";
+
+-- dim_station: country_code has at most 3 characters
+SELECT "country_code", length("country_code") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_station"
+WHERE length("country_code") > 3
+GROUP BY "country_code";
+
 -- dim_train_type: PRIMARY KEY ("train_type_key")
 SELECT "train_type_key", count(*) AS "row_count"
 FROM "mart"."dim_train_type"
@@ -281,6 +323,12 @@ WHERE "vehicle" IS NOT NULL
       'TAXI',
       'TRAIN')
 GROUP BY "vehicle";
+
+-- dim_train_type: train_type_name has at most 60 characters
+SELECT "train_type_name", length("train_type_name") AS "length", count(*) AS "row_count"
+FROM "mart"."dim_train_type"
+WHERE length("train_type_name") > 60
+GROUP BY "train_type_name";
 
 -- fct_disruption: UNIQUE ("disruption_number")
 SELECT "disruption_number", count(*) AS "row_count"
@@ -323,6 +371,12 @@ WHERE "duration" IS NOT NULL
   AND NOT ("duration" >= 0)
 HAVING count(*) > 0;
 
+-- fct_disruption: affected_lines has at most 1000 characters
+SELECT "affected_lines", length("affected_lines") AS "length", count(*) AS "row_count"
+FROM "mart"."fct_disruption"
+WHERE length("affected_lines") > 1000
+GROUP BY "affected_lines";
+
 -- fct_disruption_station: UNIQUE ("disruption_number", "station_key")
 SELECT "disruption_number", "station_key", count(*) AS "row_count"
 FROM "mart"."fct_disruption_station"
@@ -354,6 +408,14 @@ SELECT "stop_number", count(*) AS "row_count"
 FROM "mart"."fct_train_stop"
 WHERE "stop_number" IS NOT NULL
 GROUP BY "stop_number"
+HAVING count(*) > 1;
+
+-- fct_train_stop: UNIQUE ("service_number", "station_key")
+SELECT "service_number", "station_key", count(*) AS "row_count"
+FROM "mart"."fct_train_stop"
+WHERE "service_number" IS NOT NULL
+  AND "station_key" IS NOT NULL
+GROUP BY "service_number", "station_key"
 HAVING count(*) > 1;
 
 -- fct_train_stop.service_date_key -> dim_date.date_key
@@ -405,3 +467,21 @@ FROM "mart"."fct_train_stop"
 WHERE "departure_delay" IS NOT NULL
   AND NOT ("departure_delay" BETWEEN 0 AND 2000)
 HAVING count(*) > 0;
+
+-- fct_train_stop: train_number has at most 10 characters
+SELECT "train_number", length("train_number") AS "length", count(*) AS "row_count"
+FROM "mart"."fct_train_stop"
+WHERE length("train_number") > 10
+GROUP BY "train_number";
+
+-- fct_train_stop: planned_platform has at most 8 characters
+SELECT "planned_platform", length("planned_platform") AS "length", count(*) AS "row_count"
+FROM "mart"."fct_train_stop"
+WHERE length("planned_platform") > 8
+GROUP BY "planned_platform";
+
+-- fct_train_stop: actual_platform has at most 8 characters
+SELECT "actual_platform", length("actual_platform") AS "length", count(*) AS "row_count"
+FROM "mart"."fct_train_stop"
+WHERE length("actual_platform") > 8
+GROUP BY "actual_platform";

@@ -2,7 +2,7 @@
 
 There is no railway in this file, on purpose. It reads what varda writes in each column's
 ``info``: the role of a column, the table it points to, and how a dimension keeps history.
-If it holds up here, it can move to varda.
+varda describes the tables and stops there, so filling them is up to us.
 """
 
 from __future__ import annotations
@@ -177,8 +177,6 @@ def _fitted(table: sa.Table, frame: pl.DataFrame) -> pl.DataFrame:
 
     A column that nobody expects is a mistake in the transformation. So is a missing one,
     unless the model allows it to be empty: then this says which, for it is as likely a typo.
-    DuckDB accepts a text of any length, so the length is looked at here. Not that of a code: the
-    checks say that it isn't in its list, which tells more than that it is too long.
     """
     roles = {c.name.removesuffix("_key") for c in _references(table)}
     extra = set(frame.columns) - set(table.columns.keys()) - roles
@@ -186,13 +184,6 @@ def _fitted(table: sa.Table, frame: pl.DataFrame) -> pl.DataFrame:
     if extra or missing:
         msg = f"{table.name}: the frame has extra {sorted(extra)} and lacks {sorted(missing)}"
         raise LoadError(msg)
-    for column in table.columns:
-        length = getattr(column.type, "length", None)
-        if length and "codes" not in column.info:
-            long = frame.filter(pl.col(column.name).str.len_chars() > length)[column.name]
-            if long.len():
-                msg = f"{table.name}.{column.name}: {long[0]!r} is longer than {length}"
-                raise LoadError(msg)
     try:
         return frame.select(pl.col(c.name).cast(_type(c)) for c in table.columns)
     except pl.exceptions.PolarsError as exc:

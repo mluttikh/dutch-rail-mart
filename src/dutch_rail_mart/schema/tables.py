@@ -820,7 +820,7 @@ fct_train_stop = sa.Table(
     info={
         "role": "FACT",
         "grain": ["stop_number"],
-        "unique_keys": [["stop_number"]],
+        "unique_keys": [["stop_number"], ["service_number", "station_key"]],
         "grain_statement": (
             "one row per station where a train service was planned to stop"
         ),

@@ -142,6 +142,7 @@ CREATE TABLE "mart"."fct_train_stop" (
 );
 -- Not enforced here. The loader is trusted to hold:
 --   UNIQUE ("stop_number")
+--   UNIQUE ("service_number", "station_key")
 --   FOREIGN KEY ("service_date_key")
 --           REFERENCES "mart"."dim_date" ("date_key")
 --   FOREIGN KEY ("station_key")
