@@ -7,7 +7,8 @@ import gzip
 import re
 import shutil
 import urllib.error
-from datetime import date, datetime
+import warnings
+from datetime import UTC, date, datetime
 from email.message import Message
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import polars as pl
 import pytest
 
 import dutch_rail_mart as rail
-from dutch_rail_mart import checks, parquet, release, source, transform
+from dutch_rail_mart import checks, guard, parquet, release, source, transform
 from dutch_rail_mart.__main__ import main
 from dutch_rail_mart.build import empty as make_tables
 from dutch_rail_mart.load import LoadError, load
@@ -225,6 +226,98 @@ def test_what_the_model_refuses_leaves_the_old_database(
     assert {p.name for p in tmp_path.iterdir()} == {"files", "rail.duckdb"}
 
 
+def services(files: Path, column: str, new) -> None:
+    """Give every row of the trains' file another value in a column."""
+    path = files / "services/services-2025-10.csv.gz"
+    head, *lines = csv.reader(gzip.decompress(path.read_bytes()).decode().splitlines())
+    at = head.index(column)
+    lines = [[*line[:at], new(line[at]), *line[at + 1 :]] for line in lines]
+    text = "\n".join(",".join(f'"{c}"' if "," in c else c for c in line) for line in [head, *lines])
+    path.write_bytes(gzip.compress(f"{text}\n".encode()))
+
+
+@pytest.mark.parametrize(
+    ("column", "new", "said"),
+    [
+        ("Stop:Arrival cancelled", str.capitalize, "has 'False', where we know values such as"),
+        ("Service:Date", lambda d: "-".join(reversed(d.split("-"))), "such as '2025-10-28'"),
+        ("Stop:Arrival time", lambda t: t[:19], r"such as '2025-10-28T09:30:00\+01:00'"),
+    ],
+)
+def test_a_value_in_another_form_is_named(files: Path, column, new, said) -> None:
+    services(files, column, new)
+    with pytest.raises(rail.SourceError, match=f"{column} has .*") as error:
+        source.read(MONTH, files)
+    assert re.search(said, str(error.value))
+
+
+def test_the_clock_is_that_of_the_station_in_any_zone(frames, files: Path) -> None:
+    def utc(time: str) -> str:
+        return datetime.fromisoformat(time).astimezone(UTC).isoformat() if time else ""
+
+    services(files, "Stop:Arrival time", utc)
+    again = transform.frames(source.read(MONTH, files))["fct_train_stop"]
+    assert again["planned_arrival"].equals(frames["fct_train_stop"]["planned_arrival"])
+
+
+def test_delays_in_seconds_are_refused(files: Path, tmp_path: Path) -> None:
+    services(files, "Stop:Arrival delay", lambda d: str(int(d) * 60 * 10) if d else "")
+    with pytest.raises(rail.BuildError, match="arrival_delay lies between 0 and 2000"):
+        rail.build(MONTH, tmp_path / "rail.duckdb", files)
+
+
+def test_a_station_with_another_name_is_refused(files: Path) -> None:
+    services(files, "Stop:Station name", lambda n: "Breda Centraal" if n == "Breda" else n)
+    with pytest.raises(
+        rail.DataError, match="BD is Breda, but Breda Centraal in the trains' files"
+    ):
+        transform.frames(source.read(MONTH, files))
+
+
+def test_a_code_can_move_to_another_station() -> None:
+    lists = dict(source.read(MONTH, DATA).stations)
+    first = min(lists)
+    landeck = {
+        "station_code": "LAND", "station_name": "Landeck", "station_type": "stoptreinstation",
+        "country_code": "A", "latitude": "47.14824", "longitude": "10.57839",
+    }  # fmt: skip
+    lists[first] = pl.concat([lists[first], pl.DataFrame([landeck])])
+
+    def stop(code: str, name: str, day: str) -> pl.DataFrame:
+        return pl.DataFrame({"station": [code], "station_name": [name], "service_date": [day]})
+
+    found = transform.stations(lists, stop("LAND", "Landeck-Zams", "2025-02-14"))
+    versions = found.filter(pl.col("station_code") == "LAND").select(
+        "station_name", "country_code", "valid_to", "latitude"
+    )
+    assert [(n, c, to) for n, c, to, _ in versions.iter_rows()][-2:] == [
+        ("Landeck", "A", datetime(2025, 2, 19)),
+        ("Venezia Santa Lucia", "I", None),
+    ]
+    assert versions["latitude"].to_list()[-1] is None  # that of Landeck would be wrong
+    transform.stations(lists, stop("LAND", "Venezia Santa Lucia", "2025-02-19"))
+    # A list may come later than the name in it, so the next name is right too. The old one isn't.
+    transform.stations(lists, stop("AMF", "Amersfoort Centraal", "2019-12-31"))
+    with pytest.raises(rail.DataError, match="AMF is Amersfoort Centraal, but Amersfoort in the"):
+        transform.stations(lists, stop("AMF", "Amersfoort", "2025-02-19"))
+    # A station in no list has the name it got first.
+    known = transform.stations(lists, stop("EHMO", "Mehrhoog", "2025-01-01"))
+    with pytest.raises(rail.DataError, match="EHMO is Mehrhoog, but Rees in the trains' files"):
+        transform.stations(lists, stop("EHMO", "Rees", "2025-02-01"), known)
+
+
+def test_an_older_database_says_what_it_lacks(path: Path, tmp_path: Path) -> None:
+    older = Path(shutil.copy(path, tmp_path / "older.duckdb"))
+    with duckdb.connect(str(older)) as con:
+        con.execute("ALTER TABLE mart.dim_operator DROP COLUMN operator_group")
+    with pytest.warns(UserWarning, match="dim_operator lacks operator_group. Make it again"):
+        con = rail.connect(path=older)
+    assert con.table("dim_operator", database="mart").count().execute()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        rail.connect(path=path)
+
+
 def test_a_file_named_after_the_schema_is_refused(tmp_path: Path) -> None:
     with pytest.raises(rail.BuildError, match="call the file something else"):
         rail.build(MONTH, tmp_path / "mart.duckdb", DATA)
@@ -424,6 +517,54 @@ def test_a_new_column_in_a_dimension_leaves_the_facts(two: Path, tmp_path: Path)
     )
     # Its month isn't loaded now, but its name gets a group all the same.
     assert after.filter(pl.col("operator_key") == 99)["operator_group"].to_list() == ["Blauwnet"]
+
+
+def test_a_released_file_has_every_column(two: Path, tmp_path: Path) -> None:
+    files = updated(["2025-10"], two, tmp_path / "1")
+    assert guard.unfit(files) == []
+    (stops,) = (f for f in files if f.table == "fct_train_stop")
+    older = tmp_path / "older.parquet"
+    pl.read_parquet(files[stops]).drop("train_number").write_parquet(older)
+    assert guard.unfit({**files, stops: older}) == [
+        "fct_train_stop-2025-10.parquet has other columns than the model: train_number"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        ("SELECT *", []),
+        ("SELECT * REPLACE (arrival_delay * 60 AS arrival_delay)", ["180 minutes of delay"]),
+        ("SELECT * REPLACE (stop_number < 60 AS arrival_cancelled)", ["% of the arrivals"]),
+        ("SELECT * EXCLUDE n FROM (SELECT *, row_number() OVER () AS n", ["50 stops a day"]),
+        ("WHERE service_date_key <> 20250331", ["trains on 30 of its 31 days"]),
+        ("WHERE service_date_key <> 20250330 OR stop_number < 40", ["a day with 41% of its"]),
+    ],
+)
+def test_a_month_unlike_the_others_is_strange(tmp_path: Path, change: str, said) -> None:
+    """Three months with a hundred stops a day, of which three are cancelled."""
+    files = {}
+    for month, last in (("2025-01", 31), ("2025-02", 28), ("2025-03", 31)):
+        number = month.replace("-", "")
+        rows = (
+            f"SELECT ({number}00 + d)::INTEGER AS service_date_key, i::INTEGER AS stop_number, "
+            f"i < 3 AS arrival_cancelled, 3 AS arrival_delay FROM range(1, {last + 1}) AS a(d), "
+            "range(100) AS b(i) ORDER BY ALL"
+        )
+        if month == "2025-03":
+            if change.startswith("WHERE"):
+                rows = f"SELECT * FROM ({rows}) {change}"
+            elif "row_number" in change:
+                rows = f"{change} FROM ({rows})) WHERE n % 2 = 0"
+            else:
+                rows = f"{change} FROM ({rows})"
+        name = f"fct_train_stop-{month}.parquet"
+        duckdb.execute(f"COPY ({rows}) TO '{tmp_path / name}'")
+        files[parquet.File(name, "fct_train_stop", month, "data-1", 1, 1, "")] = tmp_path / name
+    found = guard.strange(files, ["2025-03"])
+    assert len(found) == len(said), found
+    assert all(part in line for part, line in zip(said, found, strict=True))
+    assert guard.strange(files, []) == []
 
 
 def test_every_operator_has_one_name() -> None:

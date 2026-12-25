@@ -1,7 +1,7 @@
 """Fetch the open data of Rijden de Treinen, and read it as it is.
 
-Nothing is corrected here. A column that is gone or renamed stops the read, because
-everything after it would otherwise work with less than it thinks it has.
+Nothing is corrected here. A column that is gone or renamed stops the read, and so does a value
+that is written in another way, because everything after it relies on both.
 """
 
 from __future__ import annotations
@@ -66,6 +66,24 @@ STATIONS = {
     "country": "country_code",
     "geo_lat": "latitude",
     "geo_lng": "longitude",
+}
+
+
+#: How the values are written, by our name for the column, each with an example.
+_DAY, _MINUTES, _FLAG = (r"\d{4}-\d\d-\d\d", "2025-10-28"), (r"\d+", "5"), (r"true|false", "true")
+_ZONED = (r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d", "2025-10-28T09:30:00+01:00")
+_TIME = (r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", "2025-10-28 09:30:00")
+SHAPES = {
+    "service_date": _DAY,
+    "planned_arrival": _ZONED,
+    "planned_departure": _ZONED,
+    "arrival_delay": _MINUTES,
+    "departure_delay": _MINUTES,
+    "arrival_cancelled": _FLAG,
+    "departure_cancelled": _FLAG,
+    "started_at": _TIME,
+    "ended_at": _TIME,
+    "duration": _MINUTES,
 }
 
 
@@ -190,4 +208,14 @@ def _named(frame: pl.DataFrame, path: Path, columns: Mapping[str, str]) -> pl.Da
     if gone:
         msg = f"{path.name} has no column {', '.join(gone)}; it has {', '.join(frame.columns)}"
         raise SourceError(msg)
+    for theirs, ours in columns.items():
+        if ours in SHAPES:
+            shape, example = SHAPES[ours]
+            odd = frame.filter(~pl.col(theirs).str.contains(f"^(?:{shape})$"))[theirs]
+            if odd.len():
+                msg = (
+                    f"{path.name}: {theirs} has {odd[0]!r}, where we know values such as "
+                    f"{example!r} ({odd.len():,} of {frame.height:,} rows)"
+                )
+                raise SourceError(msg)
     return frame.select(pl.col(theirs).alias(ours) for theirs, ours in columns.items())

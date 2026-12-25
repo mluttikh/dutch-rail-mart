@@ -150,7 +150,7 @@ CREATE TABLE "mart"."fct_train_stop" (
 --           REFERENCES "mart"."dim_operator" ("operator_key")
 --   FOREIGN KEY ("train_type_key")
 --           REFERENCES "mart"."dim_train_type" ("train_type_key")
--- arrival_delay lies at least 0; this level leaves it to the loader, so the
--- assertions check it.
--- departure_delay lies at least 0; this level leaves it to the loader, so the
--- assertions check it.
+-- arrival_delay lies between 0 and 2000; this level leaves it to the loader, so
+-- the assertions check it.
+-- departure_delay lies between 0 and 2000; this level leaves it to the loader,
+-- so the assertions check it.

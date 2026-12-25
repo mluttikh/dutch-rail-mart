@@ -15,7 +15,7 @@ we build this to find out how well that works for a real case. What we found is 
 ## Use it
 
 ```bash
-pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.3.0/dutch_rail_mart-0.3.0-py3-none-any.whl
+pip install https://github.com/mluttikh/dutch-rail-mart/releases/download/v0.4.0/dutch_rail_mart-0.4.0-py3-none-any.whl
 ```
 
 ```python
@@ -80,7 +80,8 @@ moment, so the command lists the files to download in a browser, and the folder 
   where it wrote *Blauwnet*. `operator_name` has what it writes. Count by `operator_group` to compare
   months. In there, *RRReis* is only the trains of Keolis: those of Arriva got that name later.
 - **Times are Dutch local time,** so the night the clock goes back has one hour twice.
-- **A station's changes are dated to a list,** and there are only five, from 2017 to 2023.
+- **A station's changes are dated to a list,** and there are only five, from 2017 to 2023. Three codes
+  moved to another station after that. Those change on the first day that a train stopped there.
 - **These aren't the official figures.** You choose what "late" means.
 
 ## The tables
@@ -133,6 +134,9 @@ python scripts/make_release.py data-2026-01 ~/rail 2026-01
 It writes the month's files, and the dimensions that got new rows. What there was keeps its row numbers and
 its files, and a month that gives the same rows again changes nothing. A released file never changes, so
 each time has a new tag. A new model needs every month again, with `--fresh --sample`.
+
+A month that looks unlike all others is refused, with the reason. Often the source has changed. If the month
+is right, as June 2025 was with its strikes, add `--as-it-is`.
 
 The last line is the command that releases the files. Wait until all are there and one downloads. Then commit the list, and push a tag such as `v0.2.0`. The workflow
 installs the package on empty computers, tries it there, and makes the release.

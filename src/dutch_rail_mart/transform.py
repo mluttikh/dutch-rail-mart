@@ -44,6 +44,27 @@ OPERATORS = {
 #: Two buses in January 2024, on the line of Eurobahn. Nothing says that they were R-net's.
 UNCLEAR = ("Rnet",)
 
+#: Other ways in which the trains' files write a station's name.
+SPELLINGS = {
+    "BERHBT": ("Berlin Hbf", "Berlin Hbf (tief)"),
+    "BRUSZ": ("Brussel-Zuid",),
+    "EDD": ("Dortmund-Derne",),
+    "EDKD": ("Dortmund-Kirchderne",),
+    "LAND": ("Landeck-Zams",),
+    "WORGL": ("Wörgl Hbf",),
+}
+
+#: What a code stands for from a day that no list tells: another station, or a new name. The day
+#: is the first on which a train stopped there.
+SINCE = {
+    "LAND": (datetime(2025, 2, 19), "Venezia Santa Lucia", "I"),
+    "LRW": (datetime(2024, 4, 2), "Berlin-Lichtenberg", "D"),
+    "OETZ": (datetime(2025, 2, 5), "Verona Porta Nueva", "I"),
+}
+
+#: The clock that the times are in, whatever zone the source writes them in.
+CLOCK = "Europe/Amsterdam"
+
 #: What makes a new version of a station. A corrected coordinate doesn't.
 TRACKED = ("station_name", "station_type", "country_code")
 
@@ -62,7 +83,7 @@ def frames(
     known = known or {}
     return {
         "dim_date": dates(source.stops, source.disruptions),
-        "dim_station": stations(source.stations, source.stops),
+        "dim_station": stations(source.stations, source.stops, known.get("dim_station")),
         "dim_operator": operators(source.stops, known.get("dim_operator")),
         "dim_train_type": train_types(source.stops),
         "dim_cause": causes(source.causes, known.get("dim_cause")),
@@ -91,8 +112,13 @@ def dates(stops: pl.DataFrame, disruptions: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def stations(lists: Mapping[date, pl.DataFrame], stops: pl.DataFrame) -> pl.DataFrame:
-    """One row for each version of a station, from the lists and then from the stops."""
+def stations(
+    lists: Mapping[date, pl.DataFrame], stops: pl.DataFrame, known: pl.DataFrame | None = None
+) -> pl.DataFrame:
+    """One row for each version of a station, from the lists and then from the stops.
+
+    A station that is in no list keeps its ``known`` name.
+    """
     listed = pl.concat(
         frame.with_columns(valid_from=pl.lit(datetime(day.year, day.month, day.day)))
         for day, frame in lists.items()
@@ -102,6 +128,12 @@ def stations(lists: Mapping[date, pl.DataFrame], stops: pl.DataFrame) -> pl.Data
         latitude=_degrees("latitude", 90),
         longitude=_degrees("longitude", 180),
     )
+    since = pl.DataFrame(
+        [(code, *said) for code, said in SINCE.items()],
+        schema=["station_code", "valid_from", "station_name", "country_code"],
+        orient="row",
+    )
+    listed = pl.concat([listed, since], how="diagonal")
     now = pl.struct(TRACKED)
     listed = (
         listed.sort("station_code", "valid_from")
@@ -112,13 +144,14 @@ def stations(lists: Mapping[date, pl.DataFrame], stops: pl.DataFrame) -> pl.Data
         .filter((now != now.shift(1).over("station_code")).fill_null(True))
     )
     # Trains also stop where no list knows a station. Their stops give it a name.
-    unlisted = (
-        stops.select(station_code="station", station_name="station_name")
-        .unique("station_code", keep="first", maintain_order=True)
-        .join(listed, on="station_code", how="anti")
+    named = stops.select(station_code="station", station_name="station_name")
+    if known is not None:
+        named = pl.concat([known.select(named.columns), named])
+    unlisted = named.unique("station_code", keep="first", maintain_order=True).join(
+        listed, on="station_code", how="anti"
     )
     first = pl.int_range(pl.len()).over("station_code") == 0
-    return (
+    found = (
         pl.concat([listed, unlisted], how="diagonal")
         .sort("station_code", "valid_from")
         .with_columns(valid_to=pl.col("valid_from").shift(-1).over("station_code"))
@@ -127,6 +160,49 @@ def stations(lists: Mapping[date, pl.DataFrame], stops: pl.DataFrame) -> pl.Data
             is_current=pl.col("valid_to").is_null(),
         )
     )
+    _same_names(found, stops)
+    return found
+
+
+def _same_names(stations: pl.DataFrame, stops: pl.DataFrame) -> None:
+    """Refuse a stop at a station that has another name in the trains' files.
+
+    The source uses a code again for another place, without a word. A list may be later than the
+    new name that is in it, so the name of a later version is right too.
+    """
+    other = (
+        stops.select("station", "station_name", day=pl.col("service_date").str.to_date())
+        .unique()
+        .join(
+            stations.select("station_code", "valid_to", listed="station_name"),
+            left_on="station",
+            right_on="station_code",
+        )
+        .filter(pl.col("valid_to").is_null() | (pl.col("valid_to") > pl.col("day")))
+        .group_by("station", "station_name")
+        .agg(
+            pl.col("day").min(),
+            pl.col("listed").sort_by("valid_to", nulls_last=True).first(),
+            right=(pl.col("listed") == pl.col("station_name")).any(),
+        )
+        .filter(~pl.col("right"))
+        .sort("station", "day")
+    )
+    other = [
+        f"  {code} is {listed}, but {name} in the trains' files from {day}"
+        for code, name, day, listed, _ in other.iter_rows()
+        if name not in SPELLINGS.get(code, ())
+    ]
+    if other:
+        msg = "\n".join(
+            [
+                "these stations have another name than we know:",
+                *other,
+                "The same name in another spelling goes in SPELLINGS, and a new name or another "
+                "place in SINCE.",
+            ]
+        )
+        raise DataError(msg)
 
 
 def _degrees(column: str, limit: int) -> pl.Expr:
@@ -227,8 +303,11 @@ def train_stops(stops: pl.DataFrame) -> pl.DataFrame:
         stops.with_columns(
             pl.col("service_date").str.to_date(),
             pl.col("stop_number", "service_number").cast(pl.Int32),
-            # The offset is dropped: people compare these with the clock at the station.
-            pl.col("planned_arrival", "planned_departure").str.slice(0, 19).str.to_datetime(),
+            # People compare these with the clock at the station, so the zone is left out.
+            pl.col("planned_arrival", "planned_departure")
+            .str.to_datetime("%Y-%m-%dT%H:%M:%S%:z", time_unit="us")
+            .dt.convert_time_zone(CLOCK)
+            .dt.replace_time_zone(None),
             *(_flag(f"{w}_cancelled") for w in ("arrival", "departure")),
         )
         .with_columns(

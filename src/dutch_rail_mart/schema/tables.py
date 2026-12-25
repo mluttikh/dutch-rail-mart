@@ -797,6 +797,7 @@ fct_train_stop = sa.Table(
             "additivity": "ADDITIVE",
             "unit": "min",
             "minimum_value": 0,
+            "maximum_value": 2000,
         },
     ),
     sa.Column(
@@ -812,6 +813,7 @@ fct_train_stop = sa.Table(
             "additivity": "ADDITIVE",
             "unit": "min",
             "minimum_value": 0,
+            "maximum_value": 2000,
         },
     ),
     comment="A stop in a train's timetable, with what became of it.",

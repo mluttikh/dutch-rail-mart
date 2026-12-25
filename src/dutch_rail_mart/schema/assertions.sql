@@ -382,16 +382,16 @@ WHERE "src"."train_type_key" IS NOT NULL
   AND "tgt"."train_type_key" IS NULL
 HAVING count(*) > 0;
 
--- fct_train_stop: arrival_delay lies at least 0
+-- fct_train_stop: arrival_delay lies between 0 and 2000
 SELECT count(*) AS "outside"
 FROM "mart"."fct_train_stop"
 WHERE "arrival_delay" IS NOT NULL
-  AND NOT ("arrival_delay" >= 0)
+  AND NOT ("arrival_delay" BETWEEN 0 AND 2000)
 HAVING count(*) > 0;
 
--- fct_train_stop: departure_delay lies at least 0
+-- fct_train_stop: departure_delay lies between 0 and 2000
 SELECT count(*) AS "outside"
 FROM "mart"."fct_train_stop"
 WHERE "departure_delay" IS NOT NULL
-  AND NOT ("departure_delay" >= 0)
+  AND NOT ("departure_delay" BETWEEN 0 AND 2000)
 HAVING count(*) > 0;

@@ -31,6 +31,12 @@ this package isn't finished until it is written down here.
 | V22 | A fact is one table in the model and a file for each month outside it. Views over the files work, and the comments fit on them. Only the primary keys are gone. varda's check on the comments finds none, because it only looks at tables | `parquet.show`, and the checks run on tables | The same as V18, and look at views too |
 | V23 | The source's 36 names for 16 operators need a translation to our codes. A code list says what a code *means*, but not which words in a source stand for it. So this knowledge about the data is hidden in Python | `OPERATORS` in `transform.py`, and a test that it has every code | Words of a source beside each code, from which a loader and the documentation can read |
 | V24 | A new column in one dimension, for all 24 months: `varda check` and `varda generate` needed nothing from us. Of the 77 released files, one of 1.2 KB is new | The loader works out the column for the names of earlier months too | Nothing |
+| V25 | A code that isn't in its list gives "dim_cause: cause_name_nl holds a code of CauseCode: ('drone bij het spoor', 1)". That is the claim, so it reads as if holding a code is wrong. It doesn't say what to do | Nothing | "isn't in the code list", and how to add it: a term, a release, a pull |
+| V26 | The vocabulary gave *Bus* the name *Replacement bus*. The code list kept the old name, and `varda bind enums` said that "the code lists have what the vocabulary has". The website shows both names on one page | Nothing | Let the name follow, or say that it differs |
+| V27 | A code went out of the vocabulary. The pull says so, and `varda check` has no errors, which is right for the model. But loaded data still has the code | The build stops at it | Say it in the pull |
+| V28 | `varda bind fix` lists two terms that it left alone, and ends with "nothing names a retired term it can follow" | Nothing | Leave the last line out |
+| V29 | Delays in seconds, or a month with half of its trains, passed every check. A model says what a value may be, not what a month usually is | A maximum in `varda.yaml`, and `guard.py`, which compares a new month with the others | First see what `guard.py` finds in real months |
+| V30 | A new column in a fact makes every released file of it unfit, and nothing said so until somebody opened them | `guard.py` compares each file with the model before it is listed, and `connect(path=)` says what an older database lacks | The same as V3 |
 
 ## The data
 
@@ -43,7 +49,7 @@ this package isn't finished until it is written down here.
 | D5 | Two English causes each stand for more than one Dutch cause | Dutch is the key |
 | D6 | In the list of 2017, 12 stations have a coordinate without its decimal point | Taken from the next list |
 | D7 | 24 stations are in no list. Most are German, and a few are metro or bus stops | Named after their stops |
-| D8 | Three codes, all in Italy, moved to another station: `ALESS` was Alessandria and is Bologna Centrale | Nothing yet. They look like one station with a new name |
+| D8 | Codes move to another station. Three did between two lists: `ALESS` was Alessandria and is Bologna Centrale. Three more did without any list: `LRW` was Rathenow and is Berlin-Lichtenberg, `OETZ` was Ötztal and is Verona, `LAND` was Landeck and is Venice. Until data release `data-2025-12-3`, 303 stops were at the wrong one | The last three are in `SINCE`. A stop with another name than we know stops the build |
 | D9 | Before 2023 there are only files for a whole year | A year file will do for any of its months. For October 2025 both give the same rows |
 | D10 | The site refuses downloads by Python | The message names the files to download by hand. Our own release has them |
 | D11 | From 14 December 2025 one operator has several names: four days of numbers, such as 154, and then new names, such as *Blauwnet A*. The same train number at the same station shows which belong together | Kept as written, with one name that stays the same beside it: `operator_group` |
@@ -51,6 +57,8 @@ this package isn't finished until it is written down here.
 | D13 | A year file isn't in the order of the days: some rows of January come much later | Each month is read from the whole file |
 | D14 | A name that looks alike can be something else. *RRReis A* was called *Arriva* before, not *RRReis*: together they would make RRReis four times as large in a day. *Rnet* is two buses on the line of *Eurobahn* | Grouped by the trains, not by the word. *Rnet* has no group |
 | D15 | Four trains of *Breng* ran in Leeuwarden and Rotterdam, where it never was. It is 22 stops in two years | Nothing |
+| D16 | Five stations have another name in the trains' files than in the last list, such as *Brussel-Zuid* since 7 December 2024 for *Brussel-Zuid Midi*. It is the same place | Kept the name of the list, and wrote the others down in `SPELLINGS` |
+| D17 | In June 2025, 12.4% of the arrivals were cancelled, against 3.5% to 6.4% in all other months | Right: there were strikes. `make_release.py` would ask, and take it with `--as-it-is` |
 
 D1 matters most. With cancelled trains and buses counted as on time, 11.7% of the arrivals in Breda
 were late. Without them it is 13.4%. **No check of the model could have told us.**

@@ -10,12 +10,13 @@
 from __future__ import annotations
 
 import sys
+import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import ibis
 
-from . import release
+from . import guard, release
 from .build import BuildError, build, folder
 from .load import LoadError
 from .parquet import FileError
@@ -59,7 +60,17 @@ def connect(
     ``path`` opens a database that you made yourself instead, with ``build()`` or the command.
     """
     if path is not None:
-        return ibis.duckdb.connect(path, read_only=True)
+        con = ibis.duckdb.connect(path, read_only=True)
+        if gone := guard.lacking(con.con):
+            columns = "; ".join(
+                f"{table} lacks {', '.join(names)}" for table, names in gone.items()
+            )
+            warnings.warn(
+                f"{path} was made with another version of this package: {columns}. Make it again "
+                "to have them",
+                stacklevel=2,
+            )
+        return con
     chosen = release.select(release.listed(), months)
     here = Path(files) if files else None
     paths = release.fetch(chosen, here, say=lambda line: print(line, file=sys.stderr))

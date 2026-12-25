@@ -3,7 +3,7 @@ title: Dutch rail mart
 description: >-
   Every stop of every passenger train in the Netherlands, and the disruptions that
   passengers were told about. Made from the open data of Rijden de Treinen.
-version: 0.3.0
+version: 0.4.0
 site: https://mluttikh.github.io/dutch-rail-mart/
 
 types:
@@ -13,6 +13,8 @@ types:
     unit: {symbol: min, ucum_code: min}
     # The source writes 0 for a train that is early.
     minimum: 0
+    # The largest in two years is 1,470. In seconds, every month would be far above this.
+    maximum: 2000
 
 # The vocabulary that `means:` picks its terms from. `varda bind pull rail 0.4.0` pins another release.
 vocabulary:

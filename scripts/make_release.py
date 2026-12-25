@@ -9,6 +9,9 @@ says how to release them. That is done from the computer that has the source's f
 source refuses downloads by a program. The files come before a release of the package, whose list
 names them.
 
+A new month that looks unlike all others is refused, for the source may have changed. Look at it,
+and if it is right, add ``--as-it-is``. A file without a column of the model is always refused.
+
 ``--fresh`` forgets what was released. A new model needs that, and then every month again.
 ``--sample`` also makes the day in the package again, from its month. A new model needs that too.
 """
@@ -22,7 +25,7 @@ from pathlib import Path
 
 import duckdb
 
-from dutch_rail_mart import parquet, release
+from dutch_rail_mart import guard, parquet, release
 from dutch_rail_mart.schema.tables import metadata
 from dutch_rail_mart.update import update
 
@@ -86,6 +89,7 @@ def main() -> None:
     parser.add_argument("months", nargs="+")
     parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--as-it-is", action="store_true")
     args = parser.parse_args()
     listing = PACKAGE / "released.json"
     out = ROOT / "dist" / args.tag
@@ -93,7 +97,9 @@ def main() -> None:
     if any(f.tag == args.tag for f in old):
         parser.error(f"{args.tag} is released already, and a released file never changes")
     shutil.rmtree(out, ignore_errors=True)
-    needed = release.fetch([f for f in old if f.part is None or f.part in args.months], say=print)
+    # All of them, to compare the new ones with.
+    there = release.fetch(old, say=print)
+    needed = {f: p for f, p in there.items() if f.part is None or f.part in args.months}
     made = update(
         args.months, args.files, old=needed, out=out, tag=args.tag, about=ABOUT, say=print
     )
@@ -103,9 +109,17 @@ def main() -> None:
         key=lambda f: (f.table, f.part or ""),
     )
     new = [f for f in files if f.tag == args.tag]
+    paths = {f: out / f.name if f in new else there[f] for f in files}
+    if wrong := guard.unfit(paths):
+        parser.exit(1, "\n".join([*wrong, "nothing is listed; make these months again too", ""]))
+    odd = guard.strange(paths, release.months(new))
+    print(*odd, sep="\n")
+    if odd:
+        print(*odd, sep="\n")
+        if not args.as_it_is:
+            parser.exit(1, "nothing is listed; if this is right, add --as-it-is\n")
     if args.sample:
-        paths = {f: out / f.name if f in new else needed[f] for f in made}
-        sample(paths, args.tag)
+        sample({f: paths[f] for f in made}, args.tag)
     if not new:
         print("nothing changed")
         return
