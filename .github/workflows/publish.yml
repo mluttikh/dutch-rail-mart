@@ -1,4 +1,4 @@
-# Made by varda 0.7.0 (d405f1ec7883). `varda upgrade` renews it, unless
+# Made by varda 0.8.0 (d405f1ec7883). `varda upgrade` renews it, unless
 # you change more than VARDA and MODEL below.
 name: Publish data model
 
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  VARDA: varda~=0.7.0
+  VARDA: varda~=0.8.0
   MODEL: .
 
 concurrency:

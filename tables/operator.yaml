@@ -1,12 +1,13 @@
 dimension: Operator
 description: The company, or the brand of several companies, that runs a train.
 scd_type: 1
-means: rail:train-operator
+means: railo:Operator
 natural_key: operator_name
 attributes:
   operator_name: {type: name, description: "As the source writes it, as in NS or Arriva.", means: rdfs:label}
   operator_group:
     type: OperatorCode
+    means: dcterms:subject
     required: false
     description: >-
       The operator under one name that stays the same, to compare months. The source has

@@ -3,16 +3,17 @@ description: >-
   A railway station, with a new row each time its name, type or country changes. The
   source publishes a list every year or two, so a change is dated to the list it is in.
 scd_type: 2
-means: rail:station
+means: railo:Station
 natural_key: station_code
 attributes:
   station_code:
     type: text(8)
     description: "The code the railways use, as in UT for Utrecht Centraal."
-    means: rail:station-code
+    means: {is: dcterms:identifier, close: rail:station-code}
   station_name: {type: name, means: rdfs:label}
   station_type:
     type: StationTypeCode
+    means: dcterms:type
     required: false
     description: Empty for a station that is in no list, only in the trains' stops.
   country_code:

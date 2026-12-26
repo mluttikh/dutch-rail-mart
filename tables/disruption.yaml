@@ -3,7 +3,7 @@ description: A disruption that passengers were told about.
 fact_type: transaction
 grain: one row per disruption
 grain_columns: [disruption_number]
-means: rail:disruption
+means: railo:Disruption
 dimensions:
   start_date:
     to: Date
@@ -12,13 +12,13 @@ dimensions:
   cause:
     to: Cause
     description: The last cause that passengers were told.
-    means: rail:communicated-cause
+    means: railo:hasCommunicatedCause
   statistical_cause:
     to: Cause
     description: >-
       The cause to count by. It differs from what passengers were told where that became
       something general, such as an earlier disruption.
-    means: rail:statistical-cause
+    means: railo:hasStatisticalCause
 degenerate_dimensions:
   disruption_number: {type: integer, description: "The source's number, also in the address of its page.", means: dcterms:identifier}
   affected_lines:
@@ -30,12 +30,12 @@ degenerate_dimensions:
     type: timestamp
     required: true
     description: In Dutch local time.
-    means: rail:disruption-start
+    means: railo:startedAt
   ended_at:
     type: timestamp
     required: false
     description: In Dutch local time.
-    means: rail:disruption-end
+    means: railo:endedAt
 measures:
   duration:
     type: integer

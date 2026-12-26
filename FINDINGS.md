@@ -37,11 +37,13 @@ this package isn't finished until it is written down here.
 | V28 | `varda bind fix` lists two terms that it left alone, and ends with "nothing names a retired term it can follow" | Nothing | Fixed in 0.6.2 |
 | V29 | Delays in seconds, or a month with half of its trains, passed every check. A model says what a value may be, not what a month usually is | A maximum in `varda.yaml`, and `guard.py`, which compares a new month with the others | First see what `guard.py` finds in real months |
 | V30 | A new column in a fact makes every released file of it unfit, and nothing said so until somebody opened them | `guard.py` compares each file with the model before it is listed, and `connect(path=)` says what an older database lacks | The same as V3 |
-| V31 | A row of `DisruptionStation` says that a disruption affects a station. That is a relation, but `means:` of a table only takes a kind of thing (V902). So these rows can't get into the RDF | A few lines of R2RML by hand, only for a test | Fixed after 0.7.0: `means:` of a table can be a relation, and varda finds both ends in the grain |
-| V32 | A train service is a thing, but it has no table: only its number, in each stop. So nothing can say that a stop is part of it. And its operator and train type are columns of the stop, though they belong to the service. varda sees that: V903 warns when *run by* is on the stop | A few lines of R2RML by hand, only for a test | Fixed after 0.7.0: `determines:` at the number lists what is the same in every row with it, and varda checks that. With `means:` a relation, the number is a thing of its own in the RDF. All 397,756 statements about one day are the same as with the lines by hand |
+| V31 | A row of `DisruptionStation` says that a disruption affects a station. That is a relation, but `means:` of a table only takes a kind of thing (V902). So these rows can't get into the RDF | A few lines of R2RML by hand, only for a test | Fixed in 0.8.0: `means:` of a table can be a relation, and varda finds both ends in the grain |
+| V32 | A train service is a thing, but it has no table: only its number, in each stop. So nothing can say that a stop is part of it. And its operator and train type are columns of the stop, though they belong to the service. varda sees that: V903 warns when *run by* is on the stop | A few lines of R2RML by hand, only for a test | Fixed in 0.8.0: `determines:` at the number lists what is the same in every row with it, and varda checks that. With `means:` a relation, the number is a thing of its own in the RDF. All 397,756 statements about one day are the same as with the lines by hand |
 
 V31 and V32 came from connecting the tables to the classes of the vocabulary. The rest went well: 18 meanings were changed to,
-or got, a class or a property, with 0 errors and 0 warnings. The changed tables wait for the next release of the vocabulary.
+or got, a class or a property, with 0 errors and 0 warnings. The tables use
+them since release 0.5.0 of the vocabulary. In all 24 months, 44 million stops, each train service has one operator,
+one train type and one date.
 
 ## The data
 

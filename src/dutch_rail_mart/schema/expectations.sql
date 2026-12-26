@@ -89,3 +89,36 @@ WHERE CAST("cur"."is_current" AS INTEGER) = 1
       AND "later"."valid_from" > "cur"."valid_from"
   )
 HAVING count(*) > 0;
+
+-- fct_train_stop.service_number: every row with one "service_number" has the same "service_date_key"
+SELECT "service_number", count(*) AS "dependents"
+FROM (
+  SELECT DISTINCT "service_number", "service_date_key"
+  FROM "mart"."fct_train_stop"
+  WHERE "service_number" IS NOT NULL
+    AND "service_date_key" IS NOT NULL
+) AS "pairs"
+GROUP BY "service_number"
+HAVING count(*) > 1;
+
+-- fct_train_stop.service_number: every row with one "service_number" has the same "operator_key"
+SELECT "service_number", count(*) AS "dependents"
+FROM (
+  SELECT DISTINCT "service_number", "operator_key"
+  FROM "mart"."fct_train_stop"
+  WHERE "service_number" IS NOT NULL
+    AND "operator_key" IS NOT NULL
+) AS "pairs"
+GROUP BY "service_number"
+HAVING count(*) > 1;
+
+-- fct_train_stop.service_number: every row with one "service_number" has the same "train_type_key"
+SELECT "service_number", count(*) AS "dependents"
+FROM (
+  SELECT DISTINCT "service_number", "train_type_key"
+  FROM "mart"."fct_train_stop"
+  WHERE "service_number" IS NOT NULL
+    AND "train_type_key" IS NOT NULL
+) AS "pairs"
+GROUP BY "service_number"
+HAVING count(*) > 1;

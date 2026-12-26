@@ -3,7 +3,7 @@ description: A station that a disruption affected.
 fact_type: factless
 grain: one row per station per disruption
 grain_columns: [disruption_number, station]
-means: rail:affected-station
+means: railo:affectsStation
 dimensions:
   start_date: {to: Date, description: The day the disruption began.}
   station: Station

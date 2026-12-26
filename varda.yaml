@@ -22,11 +22,11 @@ types:
     # The largest in two years is 1,470. In seconds, every month would be far above this.
     maximum: 2000
 
-# The vocabulary that `means:` picks its terms from. `varda bind pull rail 0.4.0` pins another release.
+# The vocabulary that `means:` picks its terms from. `varda bind pull rail 0.5.0` pins another release.
 vocabulary:
   releases: {rail: "github:mluttikh/dutch-rail-vocabulary"}
   standard: [schema, rdfs, dcterms]
-  pinned: {rail: meaning/rail-0.4.0.digest.json}
+  pinned: {rail: meaning/rail-0.5.0.digest.json}
 
 requirements:
   table: {description: required, means: required}
@@ -48,3 +48,6 @@ output:
   assertions: src/dutch_rail_mart/schema/assertions.sql
   expectations: src/dutch_rail_mart/schema/expectations.sql
   binding_assertions: src/dutch_rail_mart/schema/binding_assertions.sql
+
+generators:
+  r2rml: {rows: https://mluttikh.github.io/dutch-rail-mart/id/}

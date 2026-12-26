@@ -1,11 +1,12 @@
 dimension: Cause
 description: Why trains were disrupted.
 scd_type: 1
-means: rail:cause
+means: railo:Cause
 natural_key: cause_name_nl
 attributes:
   cause_name_nl:
     type: CauseCode
+    means: dcterms:type
     description: >-
       The cause in Dutch. This is the key, because two of the English names each stand for
       more than one Dutch cause.

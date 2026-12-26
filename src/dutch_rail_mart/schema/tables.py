@@ -721,6 +721,11 @@ fct_train_stop = sa.Table(
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "determines": [
+                "service_date_key",
+                "operator_key",
+                "train_type_key",
+            ],
         },
     ),
     sa.Column(
